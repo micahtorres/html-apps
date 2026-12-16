@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
+    <title>Fidget Clicker v2 · mobile</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #1e1e2f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 12px;
+            touch-action: manipulation;
+        }
+
+        .fidget-container {
+            background: #2a2a3c;
+            border-radius: 48px;
+            padding: 26px 24px 32px;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.08);
+            width: 100%;
+            max-width: 460px;
+            border: 1px solid #3e3e54;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* mini screen */
+        .screen {
+            background: #0b0b12;
+            border-radius: 24px;
+            padding: 16px 20px;
+            text-align: center;
+            box-shadow: inset 0 0 10px #000000, 0 6px 0 #0a0a10;
+            border: 1px solid #3a3a4e;
+            margin-bottom: 4px;
+        }
+
+        .counter-label {
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #6b6b85;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .counter-value {
+            font-size: 4.2rem;
+            font-weight: 800;
+            line-height: 1;
+            color: #b7f0b1;
+            text-shadow: 0 0 12px #4caf7a, 0 0 30px #1e7e34;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+            word-break: break-word;
+            transition: color 0.15s ease, text-shadow 0.15s ease;
+        }
+
+        /* LED row */
+        .led-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .led {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3d3d57;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
+            transition: background 0.12s ease, box-shadow 0.12s ease, transform 0.08s ease;
+            transform: scale(1);
+        }
+
+        .led.active {
+            transform: scale(1.1);
+        }
+
+        /* LED color tiers — set via JS classes */
+        .led.green {
+            background: #4caf7a;
+            box-shadow: 0 0 10px #4caf7a, 0 0 22px #2e7d4f, inset 0 1px 4px #c8f5d8;
+        }
+        .led.yellow {
+            background: #ffd966;
+            box-shadow: 0 0 10px #ffd966, 0 0 22px #d4a017, inset 0 1px 4px #fff6d6;
+        }
+        .led.red {
+            background: #ff5e5e;
+            box-shadow: 0 0 10px #ff5e5e, 0 0 24px #c62828, inset 0 1px 4px #ffd6d6;
+        }
+        .led.party {
+            background: #ff7ae6;
+            box-shadow: 0 0 14px #ff7ae6, 0 0 30px #a64cff, 0 0 45px #00e5ff, inset 0 1px 6px #ffffff;
+        }
+
+        /* pulse animation for milestone / click flash */
+        @keyframes ledPulse {
+            0%   { transform: scale(1.1); }
+            40%  { transform: scale(1.9); }
+            100% { transform: scale(1.1); }
+        }
+        .led.pulse {
+            animation: ledPulse 0.22s ease-out;
+        }
+
+        /* party strobe */
+        @keyframes partyStrobe {
+            0%   { background: #ff7ae6; box-shadow: 0 0 18px #ff7ae6, 0 0 36px #a64cff; }
+            25%  { background: #00e5ff; box-shadow: 0 0 18px #00e5ff, 0 0 36px #00b8d4; }
+            50%  { background: #ffd966; box-shadow: 0 0 18px #ffd966, 0 0 36px #d4a017; }
+            75%  { background: #4caf7a; box-shadow: 0 0 18px #4caf7a, 0 0 36px #2e7d4f; }
+            100% { background: #ff7ae6; box-shadow: 0 0 18px #ff7ae6, 0 0 36px #a64cff; }
+        }
+        .led.strobe {
+            animation: partyStrobe 0.6s linear infinite;
+        }
+
+        /* click button */
+        .click-button {
+            background: #3e3e5c;
+            border: none;
+            border-radius: 80px;
+            padding: 28px 0;
+            font-size: 2.4rem;
+            font-weight: 800;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: #f0eef8;
+            box-shadow: 0 12px 0 #1e1e2b, 0 18px 20px rgba(0, 0, 0, 0.4), inset 0 -4px 6px rgba(0, 0, 0, 0.4), inset 0 4px 8px rgba(255, 255, 255, 0.1);
+            transition: all 0.04s linear;
+            cursor: pointer;
+            width: 100%;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: 1px solid #5a5a80;
+        }
+
+        .click-button:active {
+            transform: translateY(8px);
+            box-shadow: 0 4px 0 #1e1e2b, 0 12px 18px rgba(0, 0, 0, 0.3), inset 0 -2px 4px rgba(0, 0, 0, 0.5), inset 0 4px 8px rgba(255, 255, 255, 0.1);
+        }
+
+        /* controls */
+        .controls {
+            display: flex;
+            gap: 16px;
+            margin-top: 6px;
+        }
+
+        .ctrl-btn {
+            flex: 1;
+            background: #32324a;
+            border: none;
+            border-radius: 40px;
+            padding: 16px 8px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: #cbcbe6;
+            box-shadow: 0 6px 0 #17171f, 0 8px 12px rgba(0, 0, 0, 0.4), inset 0 1px 4px rgba(255, 255, 255, 0.08);
+            transition: all 0.04s linear;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            border: 1px solid #4a4a68;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-transform: uppercase;
+            font-size: 1rem;
+        }
+
+        .ctrl-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 #17171f, 0 6px 10px rgba(0, 0, 0, 0.3), inset 0 1px 6px rgba(0, 0, 0, 0.4);
+        }
+
+        .reset-btn {
+            background: #3d2e3a;
+            border-color: #6f4f62;
+            color: #f0cddb;
+        }
+
+        .led-btn {
+            background: #2e3d3a;
+            border-color: #4f6f62;
+            color: #cde8d9;
+        }
+
+        .hint {
+            font-size: 0.7rem;
+            text-align: center;
+            color: #5f5f7a;
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 480px) {
+            .fidget-container {
+                padding: 20px 16px 24px;
+                border-radius: 40px;
+            }
+            .counter-value {
+                font-size: 3.6rem;
+            }
+            .click-button {
+                font-size: 2rem;
+                padding: 22px 0;
+            }
+            .ctrl-btn {
+                font-size: 0.9rem;
+                padding: 14px 4px;
+            }
+        }
+
+        button:focus {
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="fidget-container">
+        <div class="screen">
+            <div class="counter-label">clicks</div>
+            <div id="counterDisplay" class="counter-value">0</div>
+            <div class="led-row">
+                <div id="ledIndicator" class="led"></div>
+                <span id="ledLabel" style="color:#5f5f7a; font-size:0.7rem; letter-spacing:2px;">LED</span>
+            </div>
+        </div>
+
+        <button id="clickButton" class="click-button" aria-label="Click to increment">
+            <span>🔘</span> CLICK
+        </button>
+
+        <div class="controls">
+            <button id="resetButton" class="ctrl-btn reset-btn" aria-label="Reset counter">↺ RESET</button>
+            <button id="ledButton" class="ctrl-btn led-btn" aria-label="Toggle LED">💡 LED</button>
+        </div>
+        <div class="hint">LED now reacts to your clicks · party mode at 100+</div>
+    </div>
+
+    <script>
+        (function(){
+            const counterDisplay = document.getElementById('counterDisplay');
+            const clickButton = document.getElementById('clickButton');
+            const resetButton = document.getElementById('resetButton');
+            const ledButton = document.getElementById('ledButton');
+            const ledIndicator = document.getElementById('ledIndicator');
+            const ledLabel = document.getElementById('ledLabel');
+
+            // state
+            let count = 0;
+            let ledEnabled = true;       // LED feature on/off (the button toggles this)
+            let audioCtx = null;
+            let pulseTimeout = null;
+
+            // milestone thresholds
+            const GREEN_MAX   = 9;       // 0-9 green
+            const YELLOW_MAX  = 49;      // 10-49 yellow
+            const RED_MAX     = 99;      // 50-99 red
+            const PARTY_MIN   = 100;     // 100+ party strobe
+
+            // --- click sound ---
+            function playClickSound() {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+                const now = audioCtx.currentTime;
+
+                // snap
+                const osc1 = audioCtx.createOscillator();
+                const gain1 = audioCtx.createGain();
+                osc1.type = 'triangle';
+                osc1.frequency.setValueAtTime(1600, now);
+                osc1.frequency.exponentialRampToValueAtTime(600, now + 0.012);
+                gain1.gain.setValueAtTime(0.25, now);
+                gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+                osc1.connect(gain1); gain1.connect(audioCtx.destination);
+                osc1.start(now); osc1.stop(now + 0.03);
+
+                // clunk
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(240, now);
+                osc2.frequency.exponentialRampToValueAtTime(80, now + 0.03);
+                gain2.gain.setValueAtTime(0.35, now);
+                gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                osc2.connect(gain2); gain2.connect(audioCtx.destination);
+                osc2.start(now); osc2.stop(now + 0.04);
+
+                // noise tick
+                const bufferSize = Math.floor(audioCtx.sampleRate * 0.008);
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noiseSource = audioCtx.createBufferSource();
+                noiseSource.buffer = buffer;
+                const noiseGain = audioCtx.createGain();
+                noiseGain.gain.setValueAtTime(0.12, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.01);
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 2200;
+                filter.Q.value = 0.8;
+                noiseSource.connect(filter); filter.connect(noiseGain); noiseGain.connect(audioCtx.destination);
+                noiseSource.start(now); noiseSource.stop(now + 0.01);
+            }
+
+            // --- LED tier based on count ---
+            function getTier(c) {
+                if (c >= PARTY_MIN) return 'party';
+                if (c > RED_MAX)    return 'red';
+                if (c > YELLOW_MAX) return 'red';
+                if (c > GREEN_MAX)  return 'yellow';
+                return 'green';
+            }
+
+            // --- render LED state ---
+            function renderLED() {
+                // clear all tier classes
+                ledIndicator.classList.remove('green','yellow','red','party','active','strobe');
+
+                if (!ledEnabled) {
+                    ledLabel.textContent = 'LED OFF';
+                    ledLabel.style.color = '#3f3f55';
+                    return;
+                }
+
+                const tier = getTier(count);
+                ledIndicator.classList.add('active', tier);
+
+                if (tier === 'party') {
+                    ledIndicator.classList.add('strobe');
+                    ledLabel.textContent = 'PARTY!';
+                    ledLabel.style.color = '#ff9df0';
+                } else if (tier === 'red') {
+                    ledLabel.textContent = 'HOT';
+                    ledLabel.style.color = '#ff8a8a';
+                } else if (tier === 'yellow') {
+                    ledLabel.textContent = 'WARM';
+                    ledLabel.style.color = '#ffe28a';
+                } else {
+                    ledLabel.textContent = 'LED';
+                    ledLabel.style.color = '#5f5f7a';
+                }
+            }
+
+            // --- pulse the LED on a click ---
+            function pulseLED() {
+                if (!ledEnabled) return;
+                // if party mode, the strobe already handles animation; still add a scale pulse on top
+                ledIndicator.classList.remove('pulse');
+                // force reflow so animation restarts
+                void ledIndicator.offsetWidth;
+                ledIndicator.classList.add('pulse');
+                clearTimeout(pulseTimeout);
+                pulseTimeout = setTimeout(() => {
+                    ledIndicator.classList.remove('pulse');
+                }, 240);
+            }
+
+            // --- update everything ---
+            function updateUI(opts = {}) {
+                const { didClick = false, isMilestone = false } = opts;
+                counterDisplay.textContent = count;
+
+                // counter color follows the same tier
+                const tier = getTier(count);
+                let col, glow1, glow2;
+                if (tier === 'party') {
+                    col = '#ff9df0'; glow1 = '#ff7ae6'; glow2 = '#a64cff';
+                } else if (tier === 'red') {
+                    col = '#ff9a9a'; glow1 = '#ff5e5e'; glow2 = '#c62828';
+                } else if (tier === 'yellow') {
+                    col = '#ffe9a6'; glow1 = '#ffd966'; glow2 = '#d4a017';
+                } else {
+                    col = '#b7f0b1'; glow1 = '#4caf7a'; glow2 = '#1e7e34';
+                }
+                counterDisplay.style.color = col;
+                counterDisplay.style.textShadow = `0 0 12px ${glow1}, 0 0 30px ${glow2}`;
+
+                renderLED();
+                if (didClick) pulseLED();
+            }
+
+            // --- actions ---
+            function incrementCounter() {
+                const prev = count;
+                count += 1;
+
+                // milestone check: every 10 clicks, and every 100 for party
+                const isMilestone = (count % 10 === 0) && count > 0;
+
+                updateUI({ didClick: true, isMilestone });
+                playClickSound();
+
+                // little extra visual pop on milestones: pulse the counter
+                if (isMilestone) {
+                    counterDisplay.animate([
+                        { transform: 'scale(1)' },
+                        { transform: 'scale(1.12)' },
+                        { transform: 'scale(1)' }
+                    ], { duration: 180, easing: 'ease-out' });
+                }
+
+                // if we just hit party threshold, flash the whole screen
+                if (prev < PARTY_MIN && count >= PARTY_MIN) {
+                    document.querySelector('.fidget-container').animate([
+                        { boxShadow: '0 0 0 0 rgba(255,122,230,0)' },
+                        { boxShadow: '0 0 40px 8px rgba(255,122,230,0.7)' },
+                        { boxShadow: '0 0 0 0 rgba(255,122,230,0)' }
+                    ], { duration: 500, easing: 'ease-out' });
+                }
+            }
+
+            function resetCounter() {
+                count = 0;
+                updateUI();
+            }
+
+            function toggleLED() {
+                ledEnabled = !ledEnabled;
+                if (!ledEnabled) {
+                    // clear all led styling
+                    ledIndicator.classList.remove('green','yellow','red','party','active','strobe','pulse');
+                    ledLabel.textContent = 'LED OFF';
+                    ledLabel.style.color = '#3f3f55';
+                } else {
+                    renderLED();
+                }
+            }
+
+            // --- init ---
+            function init() {
+                updateUI();
+
+                clickButton.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    incrementCounter();
+                });
+
+                resetButton.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    resetCounter();
+                });
+
+                ledButton.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    toggleLED();
+                });
+
+                // warm up audio context on first interaction
+                const warmUpAudio = () => {
+                    if (!audioCtx) {
+                        try {
+                            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                        } catch (e) {}
+                    } else if (audioCtx.state === 'suspended') {
+                        audioCtx.resume().catch(() => {});
+                    }
+                    document.removeEventListener('pointerdown', warmUpAudio);
+                    document.removeEventListener('touchstart', warmUpAudio);
+                };
+                document.addEventListener('pointerdown', warmUpAudio, { once: true });
+                document.addEventListener('touchstart', warmUpAudio, { once: true });
+
+                document.querySelectorAll('button').forEach(btn => {
+                    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+                });
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
