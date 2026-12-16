@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="theme-color" content="#0b1a2f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%8D%3C/text%3E%3C/svg%3E">
+    <title>WhereAmI · v8</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html { font-size: 17px; -webkit-text-size-adjust: 100%; }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #0b1a2f;
+            min-height: 100vh; min-height: 100dvh;
+            display: flex; justify-content: center; align-items: flex-start;
+            padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+            color: #0b2b4a;
+            line-height: 1.5;
+        }
+
+        .app-container {
+            max-width: 720px; width: 100%;
+            background: #eef5ff;
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+            padding: 26px 22px;
+        }
+
+        .header-row {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
+        }
+        h1 {
+            display: flex; align-items: center; gap: 10px;
+            font-weight: 700; font-size: 1.75rem;
+            color: #0b2b4a; letter-spacing: -0.02em;
+        }
+        h1 .pin { display: inline-block; animation: pin-bounce 2.5s infinite ease-in-out; }
+        @keyframes pin-bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+        .version-badge {
+            background: #1e5f8e; color: #fff;
+            font-size: 0.72rem; padding: 4px 10px;
+            border-radius: 100px; font-weight: 600;
+            margin-left: 4px; letter-spacing: 0.03em;
+        }
+        .online-pill {
+            display: inline-flex; align-items: center; gap: 7px;
+            background: #fff; border: 1px solid #d9e5f0;
+            border-radius: 100px; padding: 7px 14px;
+            font-size: 0.8rem; font-weight: 600;
+            color: #1e5f8e;
+        }
+        .online-pill .dot {
+            width: 9px; height: 9px; border-radius: 50%;
+            background: #22c55e;
+        }
+        .online-pill.offline .dot { background: #ef4444; }
+        .online-pill.offline { color: #a52a2a; }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .stat-chip {
+            background: #fff;
+            border-radius: 18px;
+            padding: 12px 14px;
+            box-shadow: 0 4px 10px rgba(0, 20, 40, 0.06);
+            border: 1px solid #d9e5f0;
+            display: flex; flex-direction: column; gap: 3px;
+        }
+        .stat-chip .stat-label {
+            font-size: 0.65rem; text-transform: uppercase;
+            letter-spacing: 0.05em; font-weight: 700;
+            color: #6f8aa3;
+        }
+        .stat-chip .stat-value {
+            font-weight: 700; font-size: 1.02rem;
+            color: #0b2b4a;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-chip .stat-value.small { font-size: 0.92rem; }
+
+        .status-card {
+            background: #ffffff;
+            border-radius: 26px;
+            padding: 20px;
+            box-shadow: 0 6px 16px rgba(0, 20, 40, 0.08);
+            margin-bottom: 18px;
+            border: 1px solid #d9e5f0;
+        }
+
+        /* ---------- ADDRESS HERO ---------- */
+        .address-hero {
+            width: 100%;
+            display: flex; align-items: flex-start; gap: 14px;
+            background: #d4e3fc;
+            border: 2px solid transparent;
+            border-radius: 22px;
+            padding: 16px 18px;
+            cursor: pointer;
+            text-align: left;
+            color: #114477;
+            font-family: inherit;
+            font-size: 1rem;
+            min-height: 92px;
+            transition: border-color 0.15s, background 0.15s;
+            margin-bottom: 14px;
+        }
+        .address-hero:hover { border-color: #1e5f8e; }
+        .address-hero:active { transform: scale(0.99); }
+        .address-hero:focus-visible { outline: 3px solid #1e5f8e; outline-offset: 2px; }
+
+        .address-hero .pin-icon { font-size: 2.2rem; line-height: 1; flex-shrink: 0; margin-top: 2px; }
+        .address-hero .hero-text { flex: 1; min-width: 0; }
+        .address-hero .pin-label {
+            font-size: 0.68rem; text-transform: uppercase;
+            letter-spacing: 0.06em; opacity: 0.7;
+            font-weight: 700; margin-bottom: 4px;
+        }
+        .address-hero .building-name {
+            font-weight: 700; font-size: 1.22rem;
+            line-height: 1.25; word-break: break-word;
+            color: #0b2b4a; margin-bottom: 4px;
+        }
+        .address-hero .address-line {
+            font-weight: 500; font-size: 0.95rem;
+            line-height: 1.35; word-break: break-word;
+            color: #114477; opacity: 0.85;
+        }
+        .address-hero .copy-hint {
+            font-size: 0.72rem; opacity: 0.6;
+            margin-top: 6px;
+        }
+        .address-hero.copied { border-color: #22c55e; background: #e3f5e8; color: #1e6b34; }
+        .address-hero.copied .pin-icon { animation: pop 0.3s ease; }
+        @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+
+        /* loading shimmer for address */
+        .loading-line {
+            display: inline-block;
+            height: 1.1em;
+            background: linear-gradient(90deg, rgba(17,68,119,0.15) 0%, rgba(17,68,119,0.28) 50%, rgba(17,68,119,0.15) 100%);
+            background-size: 200% 100%;
+            animation: shimmer 1.4s infinite linear;
+            border-radius: 6px;
+            width: 70%;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* address chips */
+        .address-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .detail-chip {
+            background: #d4e3fc;
+            border-radius: 18px;
+            padding: 11px 14px;
+            display: flex; flex-direction: column; gap: 2px;
+        }
+        .detail-chip .chip-label {
+            font-size: 0.65rem; text-transform: uppercase;
+            letter-spacing: 0.05em; opacity: 0.75;
+            font-weight: 700; color: #114477;
+        }
+        .detail-chip .chip-value {
+            font-weight: 600; font-size: 0.95rem;
+            color: #114477; word-break: break-word;
+        }
+        .detail-chip .chip-value.placeholder { opacity: 0.5; font-style: italic; font-weight: 500; }
+
+        /* coordinates row */
+        .coords-row {
+            display: flex; flex-wrap: wrap;
+            align-items: center; gap: 8px;
+            margin-bottom: 14px;
+            background: #f5f8fc;
+            border: 1px solid #d9e5f0;
+            border-radius: 16px;
+            padding: 10px 14px;
+        }
+        .coords-row .coords-label {
+            font-size: 0.62rem; text-transform: uppercase;
+            letter-spacing: 0.06em; font-weight: 700;
+            color: #6f8aa3;
+            flex-shrink: 0;
+        }
+        .coords-row .coords-value {
+            flex: 1;
+            font-family: 'SF Mono','Fira Code','Courier New',monospace;
+            font-size: 0.85rem;
+            color: #1f4970;
+            font-weight: 600;
+            word-break: break-word;
+            min-width: 0;
+        }
+        .coords-row .coords-toggle-btn {
+            background: #fff;
+            border: 1px solid #d9e5f0;
+            border-radius: 100px;
+            padding: 5px 12px;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 0.72rem;
+            color: #1e5f8e;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .coords-row .coords-toggle-btn:active { transform: scale(0.97); }
+
+        .time-panel {
+            display: flex; flex-wrap: wrap;
+            justify-content: space-between; align-items: center;
+            gap: 12px;
+            background: #0b1f30;
+            color: #fff;
+            border-radius: 100px;
+            padding: 14px 24px;
+        }
+        .time-item { display: flex; align-items: baseline; gap: 9px; }
+        .time-item .label {
+            opacity: 0.65; font-size: 0.7rem;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            font-weight: 700;
+        }
+        .time-item .value {
+            font-weight: 700; font-size: 1.4rem;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+        }
+        .time-item .value.military {
+            font-family: 'SF Mono','Fira Code','Courier New',monospace;
+            background: rgba(255,255,255,0.12);
+            padding: 3px 10px; border-radius: 8px;
+        }
+
+        .siren-section { margin: 4px 0 18px; }
+        .siren-btn {
+            width: 100%;
+            display: flex; align-items: center; justify-content: center;
+            gap: 12px;
+            background: #ffe8e6;
+            border: 2px solid #ef4444;
+            color: #c81e1e;
+            padding: 18px 20px;
+            border-radius: 22px;
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 1.05rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            cursor: pointer;
+            min-height: 64px;
+            transition: all 0.15s;
+        }
+        .siren-btn:hover { background: #ffd9d6; }
+        .siren-btn:active { transform: scale(0.99); }
+        .siren-btn .siren-icon { font-size: 1.4rem; }
+        .siren-btn.active {
+            background: #ef4444; color: #fff;
+            animation: siren-pulse 0.8s infinite;
+        }
+        @keyframes siren-pulse {
+            0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
+            50%     { box-shadow: 0 0 0 14px rgba(239,68,68,0); }
+        }
+        .siren-note {
+            font-size: 0.72rem; color: #6f8aa3;
+            text-align: center; margin-top: 6px;
+        }
+
+        .sos-card {
+            background: #fff;
+            border-radius: 22px;
+            padding: 16px 18px;
+            box-shadow: 0 4px 12px rgba(0, 20, 40, 0.06);
+            border: 1px solid #d0e0ee;
+            margin-bottom: 18px;
+        }
+        .sos-header {
+            display: flex; align-items: center; gap: 8px;
+            font-weight: 700; color: #c81e1e;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+        .sos-preview {
+            background: #f5f8fc;
+            border: 1px dashed #cbdbe9;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-family: 'SF Mono','Fira Code','Courier New',monospace;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            color: #1f4970;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 12px;
+        }
+        .sos-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .sos-btn {
+            background: #1e5f8e;
+            border: none;
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 100px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: inline-flex; align-items: center; justify-content: center;
+            gap: 6px;
+            min-height: 46px;
+        }
+        .sos-btn:hover { filter: brightness(1.1); }
+        .sos-btn:active { transform: scale(0.98); }
+        .sos-btn.secondary {
+            background: #fff; color: #1e5f8e;
+            border: 1px solid #d9e5f0;
+        }
+
+        .compass-card {
+            background: #fff;
+            border-radius: 22px;
+            padding: 16px 18px;
+            box-shadow: 0 4px 12px rgba(0, 20, 40, 0.06);
+            border: 1px solid #d0e0ee;
+            margin-bottom: 18px;
+            display: flex; align-items: center; gap: 16px;
+        }
+        .compass-dial {
+            width: 72px; height: 72px;
+            border-radius: 50%;
+            background: radial-gradient(circle at center, #f0f6ff 0%, #d4e3fc 100%);
+            border: 2px solid #1e5f8e;
+            position: relative;
+            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .compass-needle {
+            position: absolute;
+            width: 4px; height: 32px;
+            background: linear-gradient(to bottom, #ef4444 0%, #ef4444 50%, #1e5f8e 50%, #1e5f8e 100%);
+            border-radius: 2px;
+            transform-origin: center center;
+            top: 4px; left: 50%;
+            margin-left: -2px;
+            transition: transform 0.3s ease;
+        }
+        .compass-north {
+            position: absolute;
+            top: 2px; left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.55rem; font-weight: 800;
+            color: #ef4444;
+        }
+        .compass-info { flex: 1; }
+        .compass-heading {
+            font-size: 1.3rem; font-weight: 700;
+            color: #0b2b4a;
+            font-variant-numeric: tabular-nums;
+        }
+        .compass-direction {
+            font-size: 0.85rem; color: #6f8aa3;
+            font-weight: 600;
+        }
+        .compass-note {
+            font-size: 0.68rem; color: #6f8aa3;
+            margin-top: 3px;
+        }
+
+        .emergency-card {
+            background: #fff;
+            border-radius: 22px;
+            padding: 16px 18px;
+            box-shadow: 0 4px 12px rgba(0, 20, 40, 0.06);
+            border: 1px solid #d0e0ee;
+            margin-bottom: 18px;
+        }
+        .emergency-header {
+            display: flex; align-items: center; gap: 8px;
+            font-weight: 700; color: #173e5f;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+        .emergency-select {
+            width: 100%;
+            background: #f5f8fc;
+            border: 1px solid #d9e5f0;
+            border-radius: 100px;
+            padding: 12px 18px;
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #1e5f8e;
+            cursor: pointer;
+            margin-bottom: 12px;
+            -webkit-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%231e5f8e' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 18px center;
+            padding-right: 40px;
+        }
+        .emergency-list { list-style: none; }
+        .emergency-list li {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid #edf2f7;
+            font-size: 0.95rem;
+        }
+        .emergency-list li:last-child { border-bottom: none; }
+        .emergency-list .service {
+            flex: 1; font-weight: 600; color: #1f4970;
+        }
+        .emergency-list .number {
+            font-family: 'SF Mono','Fira Code','Courier New',monospace;
+            font-weight: 700;
+            background: #ffe8e6; color: #c81e1e;
+            padding: 4px 12px; border-radius: 100px;
+            font-size: 0.95rem;
+        }
+        .emergency-note {
+            font-size: 0.72rem; color: #6f8aa3;
+            margin-top: 8px; line-height: 1.5;
+        }
+
+        .refresh-btn {
+            width: 100%;
+            background: #1e5f8e;
+            border: none;
+            color: #fff;
+            padding: 16px 24px;
+            border-radius: 100px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 1.02rem;
+            letter-spacing: 0.02em;
+            display: inline-flex; align-items: center; justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: filter 0.15s, transform 0.1s;
+            margin-top: 6px;
+            min-height: 58px;
+            box-shadow: 0 6px 16px rgba(30, 95, 142, 0.25);
+        }
+        .refresh-btn:hover { filter: brightness(1.1); }
+        .refresh-btn:active { transform: scale(0.98); }
+        .refresh-btn:disabled { opacity: 0.6; pointer-events: none; filter: grayscale(0.3); }
+
+        .footer-note {
+            text-align: center;
+            font-size: 0.72rem;
+            color: #6f8aa3;
+            margin-top: 20px;
+            line-height: 1.7;
+        }
+
+        .error-banner {
+            background: #ffe1de; color: #a52a2a;
+            padding: 12px 18px; border-radius: 100px;
+            margin-bottom: 14px;
+            font-weight: 600; font-size: 0.88rem;
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        .toast {
+            position: fixed; bottom: 24px; left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #0b1f30; color: #fff;
+            padding: 13px 24px; border-radius: 100px;
+            font-family: inherit;
+            font-weight: 600; font-size: 0.88rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+            z-index: 1000;
+            white-space: nowrap; max-width: 90vw;
+            overflow: hidden; text-overflow: ellipsis;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 480px) {
+            html { font-size: 16px; }
+            .app-container { padding: 18px 14px; border-radius: 26px; }
+            h1 { font-size: 1.45rem; }
+            .time-panel { padding: 12px 16px; border-radius: 24px; }
+            .time-item .value { font-size: 1.2rem; }
+            .address-hero { padding: 14px 14px; min-height: 88px; }
+            .address-hero .building-name { font-size: 1.1rem; }
+            .sos-actions { grid-template-columns: 1fr; }
+            .address-details { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 360px) {
+            .time-panel { justify-content: center; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header-row">
+        <h1><span class="pin">📍</span> whereami <span class="version-badge">v8</span></h1>
+        <div class="online-pill" id="onlinePill">
+            <span class="dot"></span>
+            <span id="onlineText">online</span>
+        </div>
+    </div>
+
+    <div id="errorBanner" class="error-banner" style="display: none;">
+        ⚠️ <span id="errorMessage"></span>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-chip">
+            <span class="stat-label">🔋 Battery</span>
+            <span class="stat-value small" id="batteryText">—</span>
+        </div>
+        <div class="stat-chip">
+            <span class="stat-label">🎯 Accuracy</span>
+            <span class="stat-value small" id="accuracyText">—</span>
+        </div>
+        <div class="stat-chip">
+            <span class="stat-label">⏱️ Session</span>
+            <span class="stat-value small" id="sessionText">00:00</span>
+        </div>
+        <div class="stat-chip">
+            <span class="stat-label">📶 Network</span>
+            <span class="stat-value small" id="networkText">—</span>
+        </div>
+    </div>
+
+    <div class="status-card">
+        <!-- ADDRESS HERO (clickable to copy) -->
+        <button class="address-hero" id="pinButton" aria-label="Tap to copy full location">
+            <span class="pin-icon" id="pinIcon">📌</span>
+            <div class="hero-text">
+                <div class="pin-label">You are here</div>
+                <div class="building-name" id="buildingName">
+                    <span class="loading-line" id="buildingLoading"></span>
+                </div>
+                <div class="address-line" id="addressLine">Locating…</div>
+                <div class="copy-hint" id="copyHint">tap to copy full location</div>
+            </div>
+        </button>
+
+        <!-- ADDRESS CHIPS -->
+        <div class="address-details">
+            <div class="detail-chip">
+                <span class="chip-label">🌆 City</span>
+                <span class="chip-value placeholder" id="cityText">—</span>
+            </div>
+            <div class="detail-chip">
+                <span class="chip-label">🗺️ Street</span>
+                <span class="chip-value placeholder" id="streetText">—</span>
+            </div>
+            <div class="detail-chip">
+                <span class="chip-label">🏳️ Country</span>
+                <span class="chip-value placeholder" id="countryText">—</span>
+            </div>
+            <div class="detail-chip">
+                <span class="chip-label">📮 Postal</span>
+                <span class="chip-value placeholder" id="postalText">—</span>
+            </div>
+        </div>
+
+        <!-- COORDINATES ROW -->
+        <div class="coords-row">
+            <span class="coords-label">GPS</span>
+            <span class="coords-value" id="coordsText">—, —</span>
+            <button class="coords-toggle-btn" id="toggleFormat">DMS</button>
+        </div>
+
+        <div class="time-panel">
+            <div class="time-item">
+                <span class="label">🕒 time</span>
+                <span class="value military" id="militaryTime">--:--:--</span>
+            </div>
+            <div class="time-item">
+                <span class="label">📅 date</span>
+                <span class="value" id="dateDisplay">----</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="siren-section">
+        <button class="siren-btn" id="sirenBtn" aria-pressed="false">
+            <span class="siren-icon">🚨</span>
+            <span id="sirenLabel">Emergency Siren</span>
+        </button>
+        <div class="siren-note" id="sirenNote">tap to play a loud alarm — no data needed</div>
+    </div>
+
+    <div class="compass-card">
+        <div class="compass-dial">
+            <div class="compass-north">N</div>
+            <div class="compass-needle" id="compassNeedle"></div>
+        </div>
+        <div class="compass-info">
+            <div class="compass-heading" id="compassHeading">—</div>
+            <div class="compass-direction" id="compassDirection">heading</div>
+            <div class="compass-note" id="compassNote">compass available on phones</div>
+        </div>
+    </div>
+
+    <div class="sos-card">
+        <div class="sos-header">
+            <span>🆘</span> SOS message
+        </div>
+        <div class="sos-preview" id="sosPreview">Waiting for your location…</div>
+        <div class="sos-actions">
+            <button class="sos-btn" id="sosCopyBtn">📋 Copy SOS text</button>
+            <button class="sos-btn secondary" id="sosSmsBtn">💬 Open SMS</button>
+        </div>
+    </div>
+
+    <div class="emergency-card">
+        <div class="emergency-header">
+            <span>☎️</span> Emergency numbers
+        </div>
+        <select class="emergency-select" id="countrySelect" aria-label="Choose your country">
+            <option value="US">🇺🇸 United States</option>
+            <option value="CA">🇨🇦 Canada</option>
+            <option value="GB">🇬🇧 United Kingdom</option>
+            <option value="AU">🇦🇺 Australia</option>
+            <option value="NZ">🇳🇿 New Zealand</option>
+            <option value="PH">🇵🇭 Philippines</option>
+            <option value="IN">🇮🇳 India</option>
+            <option value="JP">🇯🇵 Japan</option>
+            <option value="CN">🇨🇳 China</option>
+            <option value="SG">🇸🇬 Singapore</option>
+            <option value="MY">🇲🇾 Malaysia</option>
+            <option value="ID">🇮🇩 Indonesia</option>
+            <option value="TH">🇹🇭 Thailand</option>
+            <option value="VN">🇻🇳 Vietnam</option>
+            <option value="KR">🇰🇷 South Korea</option>
+            <option value="DE">🇩🇪 Germany</option>
+            <option value="FR">🇫🇷 France</option>
+            <option value="IT">🇮🇹 Italy</option>
+            <option value="ES">🇪🇸 Spain</option>
+            <option value="NL">🇳🇱 Netherlands</option>
+            <option value="SE">🇸🇪 Sweden</option>
+            <option value="NO">🇳🇴 Norway</option>
+            <option value="BR">🇧🇷 Brazil</option>
+            <option value="MX">🇲🇽 Mexico</option>
+            <option value="AR">🇦🇷 Argentina</option>
+            <option value="ZA">🇿🇦 South Africa</option>
+            <option value="AE">🇦🇪 UAE</option>
+            <option value="SA">🇸🇦 Saudi Arabia</option>
+            <option value="IL">🇮🇱 Israel</option>
+            <option value="TR">🇹🇷 Turkey</option>
+            <option value="RU">🇷🇺 Russia</option>
+            <option value="EU">🇪🇺 Europe (general 112)</option>
+        </select>
+        <ul class="emergency-list" id="emergencyList">
+            <li><span class="service">Emergency</span><span class="number">911</span></li>
+        </ul>
+        <div class="emergency-note">
+            These are general emergency numbers. In most countries, 112 works on any mobile phone.
+        </div>
+    </div>
+
+    <button class="refresh-btn" id="refreshBtn">🔄 Refresh location</button>
+
+    <div class="footer-note">
+        Address via OpenStreetMap Nominatim (single fast lookup, cached locally)<br>
+        Siren, compass, SOS, and emergency numbers work fully offline
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+    'use strict';
+
+    const errorBanner      = document.getElementById('errorBanner');
+    const errorMessage     = document.getElementById('errorMessage');
+    const buildingName     = document.getElementById('buildingName');
+    const buildingLoading  = document.getElementById('buildingLoading');
+    const addressLine      = document.getElementById('addressLine');
+    const copyHint         = document.getElementById('copyHint');
+    const pinButton        = document.getElementById('pinButton');
+    const pinIcon          = document.getElementById('pinIcon');
+    const cityText         = document.getElementById('cityText');
+    const streetText       = document.getElementById('streetText');
+    const countryText      = document.getElementById('countryText');
+    const postalText       = document.getElementById('postalText');
+    const coordsText       = document.getElementById('coordsText');
+    const toggleFormat     = document.getElementById('toggleFormat');
+    const militaryTimeEl   = document.getElementById('militaryTime');
+    const dateDisplayEl    = document.getElementById('dateDisplay');
+    const refreshBtn       = document.getElementById('refreshBtn');
+    const toastEl          = document.getElementById('toast');
+    const onlinePill       = document.getElementById('onlinePill');
+    const onlineText       = document.getElementById('onlineText');
+    const batteryText      = document.getElementById('batteryText');
+    const accuracyText     = document.getElementById('accuracyText');
+    const sessionText      = document.getElementById('sessionText');
+    const networkText      = document.getElementById('networkText');
+    const sirenBtn         = document.getElementById('sirenBtn');
+    const sirenLabel       = document.getElementById('sirenLabel');
+    const sirenNote        = document.getElementById('sirenNote');
+    const compassNeedle    = document.getElementById('compassNeedle');
+    const compassHeading   = document.getElementById('compassHeading');
+    const compassDirection = document.getElementById('compassDirection');
+    const compassNote      = document.getElementById('compassNote');
+    const sosPreview       = document.getElementById('sosPreview');
+    const sosCopyBtn       = document.getElementById('sosCopyBtn');
+    const sosSmsBtn        = document.getElementById('sosSmsBtn');
+    const countrySelect    = document.getElementById('countrySelect');
+    const emergencyList    = document.getElementById('emergencyList');
+
+    let currentLat = null, currentLon = null;
+    let currentAccuracy = null;
+    let currentAddress = null;      // { building, line, city, street, country, postal }
+    let coordFormat = 'decimal';
+    let startTime = Date.now();
+    let clockInterval = null;
+    let sessionInterval = null;
+    let toastTimeout = null;
+
+    // Nominatim throttle (respect 1 req/sec policy)
+    let lastGeocodeTime = 0;
+    const GEOCODE_MIN_INTERVAL = 1100;
+
+    // =========================================================
+    //  TIME
+    // =========================================================
+    function formatMilitaryTime(d = new Date()) {
+        return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+    }
+    function formatDate(d = new Date()) {
+        const wd = d.toLocaleDateString('en-US', { weekday: 'short' });
+        return `${wd} ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function updateClock() {
+        const now = new Date();
+        militaryTimeEl.textContent = formatMilitaryTime(now);
+        dateDisplayEl.textContent  = formatDate(now);
+    }
+    function startClock() {
+        if (clockInterval) clearInterval(clockInterval);
+        updateClock();
+        clockInterval = setInterval(updateClock, 1000);
+    }
+
+    // =========================================================
+    //  SESSION
+    // =========================================================
+    function formatSession(ms) {
+        const totalSec = Math.floor(ms / 1000);
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+    function updateSession() { sessionText.textContent = formatSession(Date.now() - startTime); }
+    function startSession() {
+        if (sessionInterval) clearInterval(sessionInterval);
+        updateSession();
+        sessionInterval = setInterval(updateSession, 1000);
+    }
+
+    // =========================================================
+    //  TOAST / ERROR
+    // =========================================================
+    function showToast(msg, duration = 2200) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => toastEl.classList.remove('show'), duration);
+    }
+    function showError(msg) { errorMessage.textContent = msg; errorBanner.style.display = 'flex'; }
+    function clearError() { errorBanner.style.display = 'none'; }
+
+    // =========================================================
+    //  COORDINATES
+    // =========================================================
+    function toDecimalString(lat, lon) {
+        return `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+    }
+    function toDMS(value, isLat) {
+        const dir = isLat ? (value >= 0 ? 'N' : 'S') : (value >= 0 ? 'E' : 'W');
+        const abs = Math.abs(value);
+        const deg = Math.floor(abs);
+        const minFloat = (abs - deg) * 60;
+        const min = Math.floor(minFloat);
+        const sec = ((minFloat - min) * 60).toFixed(1);
+        return `${deg}°${String(min).padStart(2,'0')}'${sec.padStart(4,'0')}"${dir}`;
+    }
+    function updateCoordsDisplay() {
+        if (currentLat === null || currentLon === null) {
+            coordsText.textContent = '—, —';
+            return;
+        }
+        if (coordFormat === 'decimal') {
+            coordsText.textContent = toDecimalString(currentLat, currentLon);
+        } else {
+            coordsText.textContent = `${toDMS(currentLat, true)}  ${toDMS(currentLon, false)}`;
+        }
+    }
+    toggleFormat.addEventListener('click', () => {
+        coordFormat = coordFormat === 'decimal' ? 'dms' : 'decimal';
+        toggleFormat.textContent = coordFormat === 'decimal' ? 'DMS' : 'Decimal';
+        updateCoordsDisplay();
+    });
+
+    // =========================================================
+    //  ONLINE
+    // =========================================================
+    function updateOnlineStatus() {
+        const online = navigator.onLine;
+        onlinePill.classList.toggle('offline', !online);
+        onlineText.textContent = online ? 'online' : 'offline';
+        networkText.textContent = online ? 'connected' : 'no signal';
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+
+    // =========================================================
+    //  BATTERY
+    // =========================================================
+    function setupBattery() {
+        if (!navigator.getBattery) { batteryText.textContent = 'n/a'; return; }
+        navigator.getBattery().then(battery => {
+            function updateBattery() {
+                const pct = Math.round(battery.level * 100);
+                batteryText.textContent = `${pct}%${battery.charging ? ' ⚡' : ''}`;
+            }
+            updateBattery();
+            battery.addEventListener('levelchange', updateBattery);
+            battery.addEventListener('chargingchange', updateBattery);
+        }).catch(() => { batteryText.textContent = 'n/a'; });
+    }
+
+    // =========================================================
+    //  SIREN
+    // =========================================================
+    let audioCtx = null, sirenActive = false, sirenNodes = null;
+
+    function initAudio() {
+        if (!audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioCtx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function startSiren() {
+        initAudio();
+        if (sirenActive) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 650;
+        const lfo = audioCtx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.value = 1.5;
+        const lfoGain = audioCtx.createGain();
+        lfoGain.gain.value = 400;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        const masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.0001, now);
+        masterGain.gain.exponentialRampToValueAtTime(0.9, now + 0.05);
+        osc.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+        osc.start(now);
+        lfo.start(now);
+        sirenNodes = { osc, lfo, masterGain };
+        sirenActive = true;
+        sirenBtn.classList.add('active');
+        sirenBtn.setAttribute('aria-pressed', 'true');
+        sirenLabel.textContent = 'STOP SIREN';
+        sirenNote.textContent = 'siren playing — tap to stop';
+        showToast('🚨 SIREN ACTIVE', 1800);
+    }
+    function stopSiren() {
+        if (!sirenActive || !sirenNodes) return;
+        const { osc, lfo, masterGain } = sirenNodes;
+        const now = audioCtx.currentTime;
+        try {
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+            masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+            osc.stop(now + 0.1);
+            lfo.stop(now + 0.1);
+        } catch(e){}
+        sirenNodes = null;
+        sirenActive = false;
+        sirenBtn.classList.remove('active');
+        sirenBtn.setAttribute('aria-pressed', 'false');
+        sirenLabel.textContent = 'Emergency Siren';
+        sirenNote.textContent = 'tap to play a loud alarm — no data needed';
+        showToast('siren stopped', 1200);
+    }
+    sirenBtn.addEventListener('click', () => { sirenActive ? stopSiren() : startSiren(); });
+
+    // =========================================================
+    //  COMPASS
+    // =========================================================
+    function cardinalDirection(deg) {
+        const dirs = ['N','NE','E','SE','S','SW','W','NW'];
+        return dirs[Math.round(deg / 45) % 8];
+    }
+    function handleOrientation(e) {
+        let heading = null;
+        if (typeof e.webkitCompassHeading === 'number') heading = e.webkitCompassHeading;
+        else if (typeof e.alpha === 'number') heading = (360 - e.alpha) % 360;
+        if (heading === null) return;
+        compassHeading.textContent = `${Math.round(heading)}°`;
+        compassDirection.textContent = cardinalDirection(heading);
+        compassNeedle.style.transform = `rotate(${heading}deg)`;
+        compassNote.textContent = 'pointing north is up';
+    }
+    function setupCompass() {
+        if (typeof DeviceOrientationEvent === 'undefined') {
+            compassNote.textContent = 'compass not supported on this device';
+            return;
+        }
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+            compassNote.textContent = 'tap here to enable compass';
+            compassNote.style.cursor = 'pointer';
+            compassNote.addEventListener('click', async () => {
+                try {
+                    const perm = await DeviceOrientationEvent.requestPermission();
+                    if (perm === 'granted') {
+                        window.addEventListener('deviceorientation', handleOrientation, true);
+                        compassNote.textContent = 'compass active';
+                        compassNote.style.cursor = '';
+                    } else {
+                        compassNote.textContent = 'compass permission denied';
+                    }
+                } catch (err) { compassNote.textContent = 'compass unavailable'; }
+            }, { once: true });
+        } else {
+            window.addEventListener('deviceorientation', handleOrientation, true);
+            compassNote.textContent = 'compass active';
+        }
+    }
+
+    // =========================================================
+    //  NOMINATIM REVERSE GEOCODE (single fast call, cached)
+    // =========================================================
+    function cacheKey(lat, lon) {
+        return `whereami_geo_${lat.toFixed(4)}_${lon.toFixed(4)}`;
+    }
+    function getCachedGeocode(lat, lon) {
+        try {
+            const raw = localStorage.getItem(cacheKey(lat, lon));
+            if (!raw) return null;
+            const obj = JSON.parse(raw);
+            // 24 hour TTL
+            if (Date.now() - obj.t > 24 * 60 * 60 * 1000) {
+                localStorage.removeItem(cacheKey(lat, lon));
+                return null;
+            }
+            return obj.d;
+        } catch(e) { return null; }
+    }
+    function setCachedGeocode(lat, lon, data) {
+        try {
+            localStorage.setItem(cacheKey(lat, lon), JSON.stringify({ t: Date.now(), d: data }));
+        } catch(e) {}
+    }
+
+    async function reverseGeocode(lat, lon) {
+        // Try cache first
+        const cached = getCachedGeocode(lat, lon);
+        if (cached) return cached;
+
+        // Throttle to respect Nominatim 1 req/sec
+        const now = Date.now();
+        const wait = Math.max(0, GEOCODE_MIN_INTERVAL - (now - lastGeocodeTime));
+        if (wait > 0) await new Promise(r => setTimeout(r, wait));
+        lastGeocodeTime = Date.now();
+
+        const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=en`;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+        try {
+            const res = await fetch(url, {
+                headers: { 'User-Agent': 'WhereAmI/8.0 (personal location utility)' },
+                signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            setCachedGeocode(lat, lon, data);
+            return data;
+        } catch (err) {
+            clearTimeout(timeoutId);
+            throw err;
+        }
+    }
+
+    function extractAddress(geoData) {
+        const out = { building: '', line: '', city: '', street: '', country: '', postal: '' };
+        if (!geoData) return out;
+
+        const a = geoData.address || {};
+
+        // Building name: prefer named POI (tourism, building, amenity, shop, office, etc.)
+        out.building = a.building || a.tourism || a.amenity || a.shop || a.office ||
+                       a.leisure || a.historic || a.man_made || '';
+
+        // Street line
+        const sp = [];
+        if (a.house_number) sp.push(a.house_number);
+        if (a.road) sp.push(a.road);
+        else if (a.pedestrian) sp.push(a.pedestrian);
+        else if (a.footway) sp.push(a.footway);
+        else if (a.neighbourhood) sp.push(a.neighbourhood);
+        else if (a.suburb) sp.push(a.suburb);
+        out.street = sp.join(' ');
+
+        // City
+        out.city = a.city || a.town || a.village || a.municipality || a.county || a.state || '';
+
+        // Country
+        out.country = a.country || '';
+
+        // Postal
+        out.postal = a.postcode || '';
+
+        // Compose "address line" — street + city + country (excluding building)
+        const lineParts = [];
+        if (out.street) lineParts.push(out.street);
+        if (out.city) lineParts.push(out.city);
+        if (out.country) lineParts.push(out.country);
+        out.line = lineParts.join(', ');
+
+        // If no building but display_name exists, take first segment
+        if (!out.building && geoData.display_name) {
+            const parts = geoData.display_name.split(',').map(s => s.trim()).filter(Boolean);
+            // if the first part looks different from street/city, use it
+            if (parts[0] && parts[0] !== out.street && parts[0] !== out.city) {
+                out.building = parts[0];
+            }
+        }
+
+        return out;
+    }
+
+    function renderAddress() {
+        if (!currentAddress) {
+            buildingName.innerHTML = '<span class="loading-line" id="buildingLoading"></span>';
+            addressLine.textContent = 'Locating…';
+            return;
+        }
+        const a = currentAddress;
+
+        // Building / place name
+        if (a.building) {
+            buildingName.textContent = a.building;
+        } else if (a.line) {
+            buildingName.textContent = a.line;
+            addressLine.textContent = '';
+        } else {
+            buildingName.textContent = 'Unknown place';
+        }
+
+        // Address line (street + city + country) — show only if building took the hero slot
+        if (a.building && a.line) {
+            addressLine.textContent = a.line;
+        } else if (a.building && !a.line) {
+            addressLine.textContent = '';
+        }
+
+        // Chips
+        if (a.city) { cityText.textContent = a.city; cityText.classList.remove('placeholder'); }
+        else { cityText.textContent = '—'; cityText.classList.add('placeholder'); }
+
+        if (a.street) { streetText.textContent = a.street; streetText.classList.remove('placeholder'); }
+        else { streetText.textContent = '—'; streetText.classList.add('placeholder'); }
+
+        if (a.country) { countryText.textContent = a.country; countryText.classList.remove('placeholder'); }
+        else { countryText.textContent = '—'; countryText.classList.add('placeholder'); }
+
+        if (a.postal) { postalText.textContent = a.postal; postalText.classList.remove('placeholder'); }
+        else { postalText.textContent = '—'; postalText.classList.add('placeholder'); }
+    }
+
+    // =========================================================
+    //  SOS MESSAGE
+    // =========================================================
+    function buildSosMessage() {
+        const lines = [];
+        lines.push('🆘 SOS — I need help.');
+        if (currentAddress && (currentAddress.line || currentAddress.building)) {
+            if (currentAddress.building) lines.push(`Place: ${currentAddress.building}`);
+            if (currentAddress.line) lines.push(`Address: ${currentAddress.line}`);
+        }
+        if (currentLat !== null && currentLon !== null) {
+            lines.push(`GPS: ${toDecimalString(currentLat, currentLon)}`);
+            if (currentAccuracy !== null) lines.push(`Accuracy: ±${Math.round(currentAccuracy)} m`);
+            lines.push(`Map: https://www.openstreetmap.org/?mlat=${currentLat.toFixed(6)}&mlon=${currentLon.toFixed(6)}#map=17/${currentLat.toFixed(6)}/${currentLon.toFixed(6)}`);
+        }
+        lines.push(`Time: ${formatMilitaryTime()} (${formatDate()})`);
+        if (batteryText.textContent !== '—' && batteryText.textContent !== 'n/a') {
+            lines.push(`Battery: ${batteryText.textContent}`);
+        }
+        return lines.join('\n');
+    }
+    function updateSosPreview() {
+        if (currentLat === null || currentLon === null) {
+            sosPreview.textContent = 'Waiting for your location…';
+            return;
+        }
+        sosPreview.textContent = buildSosMessage();
+    }
+
+    async function copyToClipboard(text) {
+        if (!text) return false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            try { await navigator.clipboard.writeText(text); return true; } catch(e){}
+        }
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text; ta.style.position='fixed'; ta.style.top='-1000px'; ta.style.opacity='0';
+            document.body.appendChild(ta); ta.focus(); ta.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            return ok;
+        } catch(e){ return false; }
+    }
+    sosCopyBtn.addEventListener('click', async () => {
+        if (currentLat === null || currentLon === null) { showToast('Location not ready yet'); return; }
+        const ok = await copyToClipboard(buildSosMessage());
+        if (ok) showToast('📋 SOS text copied');
+        else showToast('Copy failed — long-press to select');
+    });
+    sosSmsBtn.addEventListener('click', () => {
+        if (currentLat === null || currentLon === null) { showToast('Location not ready yet'); return; }
+        window.location.href = `sms:?&body=${encodeURIComponent(buildSosMessage())}`;
+    });
+
+    // =========================================================
+    //  COPY PIN (full location)
+    // =========================================================
+    async function handlePinClick() {
+        if (currentLat === null || currentLon === null) { showToast('Location not ready yet'); return; }
+        const lines = [];
+        if (currentAddress && currentAddress.building) lines.push(currentAddress.building);
+        if (currentAddress && currentAddress.line) lines.push(currentAddress.line);
+        lines.push(toDecimalString(currentLat, currentLon));
+        lines.push(`https://www.openstreetmap.org/?mlat=${currentLat.toFixed(6)}&mlon=${currentLon.toFixed(6)}#map=17/${currentLat.toFixed(6)}/${currentLon.toFixed(6)}`);
+        const ok = await copyToClipboard(lines.join('\n'));
+        if (ok) {
+            pinButton.classList.add('copied');
+            pinIcon.textContent = '✅';
+            copyHint.textContent = 'copied!';
+            showToast('📍 Location copied');
+            setTimeout(() => {
+                pinButton.classList.remove('copied');
+                pinIcon.textContent = '📌';
+                copyHint.textContent = 'tap to copy full location';
+            }, 2000);
+        } else {
+            showToast('Copy failed — long-press to select');
+        }
+    }
+    pinButton.addEventListener('click', handlePinClick);
+
+    // =========================================================
+    //  EMERGENCY NUMBERS (local, no API)
+    // =========================================================
+    const EMERGENCY_NUMBERS = {
+        US: [ { service:'Emergency', number:'911' }, { service:'Poison Control', number:'1-800-222-1222' } ],
+        CA: [ { service:'Emergency', number:'911' } ],
+        GB: [ { service:'Emergency', number:'999' }, { service:'Non-emergency', number:'101' } ],
+        AU: [ { service:'Emergency', number:'000' } ],
+        NZ: [ { service:'Emergency', number:'111' } ],
+        PH: [ { service:'Emergency', number:'911' } ],
+        IN: [ { service:'Emergency', number:'112' } ],
+        JP: [ { service:'Police', number:'110' }, { service:'Fire/Ambulance', number:'119' } ],
+        CN: [ { service:'Emergency', number:'110' }, { service:'Fire', number:'119' }, { service:'Ambulance', number:'120' } ],
+        SG: [ { service:'Police', number:'999' }, { service:'Fire/Ambulance', number:'995' } ],
+        MY: [ { service:'Emergency', number:'999' } ],
+        ID: [ { service:'Emergency', number:'112' } ],
+        TH: [ { service:'Emergency', number:'191' }, { service:'Ambulance', number:'1669' } ],
+        VN: [ { service:'Emergency', number:'113' }, { service:'Fire', number:'114' }, { service:'Ambulance', number:'115' } ],
+        KR: [ { service:'Police', number:'112' }, { service:'Fire/Ambulance', number:'119' } ],
+        DE: [ { service:'Emergency', number:'112' }, { service:'Police', number:'110' } ],
+        FR: [ { service:'Emergency', number:'112' }, { service:'Police', number:'17' }, { service:'Fire', number:'18' }, { service:'Ambulance', number:'15' } ],
+        IT: [ { service:'Emergency', number:'112' } ],
+        ES: [ { service:'Emergency', number:'112' } ],
+        NL: [ { service:'Emergency', number:'112' } ],
+        SE: [ { service:'Emergency', number:'112' } ],
+        NO: [ { service:'Emergency', number:'112' } ],
+        BR: [ { service:'Police', number:'190' }, { service:'Ambulance', number:'192' } ],
+        MX: [ { service:'Emergency', number:'911' } ],
+        AR: [ { service:'Emergency', number:'911' } ],
+        ZA: [ { service:'Emergency', number:'10111' } ],
+        AE: [ { service:'Emergency', number:'999' }, { service:'Ambulance', number:'998' } ],
+        SA: [ { service:'Emergency', number:'999' }, { service:'Ambulance', number:'997' } ],
+        IL: [ { service:'Emergency', number:'100' } ],
+        TR: [ { service:'Emergency', number:'112' } ],
+        RU: [ { service:'Emergency', number:'112' } ],
+        EU: [ { service:'Emergency', number:'112' } ]
+    };
+    function renderEmergencyNumbers(country) {
+        const list = EMERGENCY_NUMBERS[country] || EMERGENCY_NUMBERS.US;
+        emergencyList.innerHTML = list.map(item =>
+            `<li><span class="service">${item.service}</span><span class="number">${item.number}</span></li>`
+        ).join('');
+    }
+    countrySelect.addEventListener('change', (e) => renderEmergencyNumbers(e.target.value));
+
+    // =========================================================
+    //  GEOLOCATION + reverse geocode
+    // =========================================================
+    function updateLocation() {
+        clearError();
+        addressLine.textContent = 'Locating…';
+        buildingName.innerHTML = '<span class="loading-line"></span>';
+        refreshBtn.disabled = true;
+
+        if (!navigator.geolocation) {
+            showError('Geolocation is not supported by this browser.');
+            addressLine.textContent = 'Unavailable';
+            refreshBtn.disabled = false;
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                currentLat = position.coords.latitude;
+                currentLon = position.coords.longitude;
+                currentAccuracy = position.coords.accuracy;
+
+                updateCoordsDisplay();
+                accuracyText.textContent = `±${Math.round(currentAccuracy)} m`;
+                refreshBtn.disabled = false;
+
+                // Fire reverse geocode in background — coords already shown
+                reverseGeocode(currentLat, currentLon)
+                    .then(geoData => {
+                        currentAddress = extractAddress(geoData);
+                        renderAddress();
+                        updateSosPreview();
+                    })
+                    .catch(err => {
+                        console.warn('Reverse geocode failed:', err);
+                        // fallback: show coords as the location
+                        currentAddress = { building:'', line:`${currentLat.toFixed(5)}, ${currentLon.toFixed(5)}`, city:'', street:'', country:'', postal:'' };
+                        renderAddress();
+                        updateSosPreview();
+                    });
+            },
+            (err) => {
+                let msg = 'Unable to get your location.';
+                if (err.code === 1) msg = 'Permission denied — allow location access.';
+                else if (err.code === 2) msg = 'Position unavailable — check GPS/network.';
+                else if (err.code === 3) msg = 'Location timeout — try again.';
+                showError(msg);
+                addressLine.textContent = 'Location error';
+                buildingName.textContent = '—';
+                refreshBtn.disabled = false;
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+    }
+
+    // =========================================================
+    //  INIT
+    // =========================================================
+    function init() {
+        startClock();
+        startSession();
+        updateOnlineStatus();
+        setupBattery();
+        setupCompass();
+        renderEmergencyNumbers('US');
+        updateLocation();
+        refreshBtn.addEventListener('click', updateLocation);
+
+        try {
+            const lang = navigator.language || 'en-US';
+            const region = lang.split('-')[1];
+            if (region && EMERGENCY_NUMBERS[region]) {
+                countrySelect.value = region;
+                renderEmergencyNumbers(region);
+            }
+        } catch(e) {}
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
