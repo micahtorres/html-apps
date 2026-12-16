@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
+    <title>Fidget Clicker v3 · mobile</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 12px;
+            touch-action: manipulation;
+            transition: background 0.4s ease;
+        }
+
+        /* ===== THEME VARIABLES (default: midnight) ===== */
+        :root {
+            --bg: #1e1e2f;
+            --container-bg: #2a2a3c;
+            --container-border: #3e3e54;
+            --screen-bg: #0b0b12;
+            --screen-border: #3a3a4e;
+            --screen-shadow: #0a0a10;
+            --label-color: #6b6b85;
+            --hint-color: #5f5f7a;
+            --click-bg: #3e3e5c;
+            --click-border: #5a5a80;
+            --click-shadow: #1e1e2b;
+            --click-text: #f0eef8;
+            --ctrl-bg: #32324a;
+            --ctrl-border: #4a4a68;
+            --ctrl-shadow: #17171f;
+            --ctrl-text: #cbcbe6;
+            --reset-bg: #3d2e3a;
+            --reset-border: #6f4f62;
+            --reset-text: #f0cddb;
+            --led-btn-bg: #2e3d3a;
+            --led-btn-border: #4f6f62;
+            --led-btn-text: #cde8d9;
+            --theme-btn-bg: #3a2e4a;
+            --theme-btn-border: #5f4a7a;
+            --theme-btn-text: #dccdf0;
+            --green: #4caf7a;
+            --yellow: #ffd966;
+            --red: #ff5e5e;
+            --party: #ff7ae6;
+        }
+
+        /* ===== THEMES ===== */
+        body[data-theme="midnight"] { /* default above */ }
+
+        body[data-theme="sunset"] {
+            --bg: #2b1a1a;
+            --container-bg: #3a2424;
+            --container-border: #5c3a3a;
+            --screen-bg: #1a0f0f;
+            --screen-border: #4a2e2e;
+            --screen-shadow: #120a0a;
+            --label-color: #8a6a6a;
+            --hint-color: #8a6a6a;
+            --click-bg: #6b3a3a;
+            --click-border: #8f5050;
+            --click-shadow: #3a1e1e;
+            --click-text: #ffe8d6;
+            --ctrl-bg: #4a2e2e;
+            --ctrl-border: #6b4040;
+            --ctrl-shadow: #2a1818;
+            --ctrl-text: #f0c8b8;
+            --reset-bg: #4a2e2e;
+            --reset-border: #8f5050;
+            --reset-text: #ffd6c8;
+            --led-btn-bg: #3a2a1e;
+            --led-btn-border: #6b5030;
+            --led-btn-text: #f0d8a8;
+            --theme-btn-bg: #4a2a3a;
+            --theme-btn-border: #7a4a5c;
+            --theme-btn-text: #f0c8d8;
+            --green: #ffb347;
+            --yellow: #ffd966;
+            --red: #ff5e5e;
+            --party: #ff9df0;
+        }
+
+        body[data-theme="ocean"] {
+            --bg: #0a1a2a;
+            --container-bg: #12283a;
+            --container-border: #1e3e5c;
+            --screen-bg: #061018;
+            --screen-border: #1a3448;
+            --screen-shadow: #04080c;
+            --label-color: #4a7a9a;
+            --hint-color: #4a7a9a;
+            --click-bg: #1e4a6b;
+            --click-border: #2e6a96;
+            --click-shadow: #0c263a;
+            --click-text: #d6f0ff;
+            --ctrl-bg: #16303e;
+            --ctrl-border: #2a5068;
+            --ctrl-shadow: #08141c;
+            --ctrl-text: #a8d0e8;
+            --reset-bg: #2a1a2e;
+            --reset-border: #4a2e56;
+            --reset-text: #e0c8f0;
+            --led-btn-bg: #1a3a2e;
+            --led-btn-border: #2e5c48;
+            --led-btn-text: #b8e8d0;
+            --theme-btn-bg: #1e2a4a;
+            --theme-btn-border: #3a4a7a;
+            --theme-btn-text: #c8d8f0;
+            --green: #4cd0af;
+            --yellow: #ffe066;
+            --red: #ff6b6b;
+            --party: #7ae6ff;
+        }
+
+        body[data-theme="forest"] {
+            --bg: #0f1e12;
+            --container-bg: #1a2e1e;
+            --container-border: #2a4a30;
+            --screen-bg: #070f08;
+            --screen-border: #1e3a22;
+            --screen-shadow: #040804;
+            --label-color: #5a8a62;
+            --hint-color: #5a8a62;
+            --click-bg: #2a4a30;
+            --click-border: #3e6a48;
+            --click-shadow: #142616;
+            --click-text: #d6f5da;
+            --ctrl-bg: #1e3222;
+            --ctrl-border: #2e5036;
+            --ctrl-shadow: #0c160e;
+            --ctrl-text: #a8d8b0;
+            --reset-bg: #3a2a2e;
+            --reset-border: #5c4048;
+            --reset-text: #f0d0d6;
+            --led-btn-bg: #2a3a1e;
+            --led-btn-border: #4a5c30;
+            --led-btn-text: #d8e8a8;
+            --theme-btn-bg: #2e3a2a;
+            --theme-btn-border: #4a5c40;
+            --theme-btn-text: #d0e0c8;
+            --green: #6ad46a;
+            --yellow: #e6d94a;
+            --red: #ff6b5e;
+            --party: #b8ff5e;
+        }
+
+        body[data-theme="candy"] {
+            --bg: #2a1a2e;
+            --container-bg: #3a243e;
+            --container-border: #5c3a62;
+            --screen-bg: #1a0f1e;
+            --screen-border: #4a2e50;
+            --screen-shadow: #120a14;
+            --label-color: #9a6aa8;
+            --hint-color: #9a6aa8;
+            --click-bg: #6b3a7a;
+            --click-border: #9a5cae;
+            --click-shadow: #3a1e44;
+            --click-text: #ffe8ff;
+            --ctrl-bg: #4a2e52;
+            --ctrl-border: #6b4078;
+            --ctrl-shadow: #2a1830;
+            --ctrl-text: #f0c8ff;
+            --reset-bg: #4a2e3a;
+            --reset-border: #8a5068;
+            --reset-text: #ffd6e8;
+            --led-btn-bg: #2e3a4a;
+            --led-btn-border: #4a5c7a;
+            --led-btn-text: #c8d8f0;
+            --theme-btn-bg: #3a2e4a;
+            --theme-btn-border: #5c4a7a;
+            --theme-btn-text: #e0cdf0;
+            --green: #7ae67a;
+            --yellow: #ffe066;
+            --red: #ff5e9e;
+            --party: #ff7ae6;
+        }
+
+        .fidget-container {
+            background: var(--container-bg);
+            border-radius: 48px;
+            padding: 26px 24px 32px;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.08);
+            width: 100%;
+            max-width: 460px;
+            border: 1px solid var(--container-border);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            transition: background 0.4s ease, border-color 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .screen {
+            background: var(--screen-bg);
+            border-radius: 24px;
+            padding: 16px 20px;
+            text-align: center;
+            box-shadow: inset 0 0 10px #000000, 0 6px 0 var(--screen-shadow);
+            border: 1px solid var(--screen-border);
+            margin-bottom: 4px;
+            transition: background 0.4s ease, border-color 0.4s ease;
+        }
+
+        .counter-label {
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--label-color);
+            font-weight: 600;
+            margin-bottom: 6px;
+            transition: color 0.4s ease;
+        }
+
+        .counter-value {
+            font-size: 4.2rem;
+            font-weight: 800;
+            line-height: 1;
+            color: var(--green);
+            text-shadow: 0 0 12px var(--green), 0 0 30px var(--green);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+            word-break: break-word;
+            transition: color 0.15s ease, text-shadow 0.15s ease;
+        }
+
+        .led-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .led {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3d3d57;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
+            transition: background 0.12s ease, box-shadow 0.12s ease, transform 0.08s ease;
+            transform: scale(1);
+        }
+
+        .led.active { transform: scale(1.1); }
+
+        .led.green { background: var(--green); box-shadow: 0 0 10px var(--green), 0 0 22px var(--green), inset 0 1px 4px #ffffff40; }
+        .led.yellow { background: var(--yellow); box-shadow: 0 0 10px var(--yellow), 0 0 22px var(--yellow), inset 0 1px 4px #ffffff40; }
+        .led.red { background: var(--red); box-shadow: 0 0 10px var(--red), 0 0 24px var(--red), inset 0 1px 4px #ffffff40; }
+        .led.party { background: var(--party); box-shadow: 0 0 14px var(--party), 0 0 30px var(--party), 0 0 45px #ffffff80, inset 0 1px 6px #ffffff; }
+
+        @keyframes ledPulse {
+            0%   { transform: scale(1.1); }
+            40%  { transform: scale(1.9); }
+            100% { transform: scale(1.1); }
+        }
+        .led.pulse { animation: ledPulse 0.22s ease-out; }
+
+        @keyframes partyStrobe {
+            0%   { background: var(--party); box-shadow: 0 0 18px var(--party), 0 0 36px var(--party); }
+            25%  { background: #00e5ff; box-shadow: 0 0 18px #00e5ff, 0 0 36px #00b8d4; }
+            50%  { background: var(--yellow); box-shadow: 0 0 18px var(--yellow), 0 0 36px var(--yellow); }
+            75%  { background: var(--green); box-shadow: 0 0 18px var(--green), 0 0 36px var(--green); }
+            100% { background: var(--party); box-shadow: 0 0 18px var(--party), 0 0 36px var(--party); }
+        }
+        .led.strobe { animation: partyStrobe 0.6s linear infinite; }
+
+        /* ===== MEGA PARTY MODE ===== */
+        @keyframes megaStrobe {
+            0%   { background: var(--party); box-shadow: 0 0 20px var(--party), 0 0 45px var(--party), 0 0 70px #ffffffa0; }
+            20%  { background: #00e5ff; box-shadow: 0 0 24px #00e5ff, 0 0 50px #00b8d4, 0 0 80px #ffffffc0; }
+            40%  { background: var(--yellow); box-shadow: 0 0 24px var(--yellow), 0 0 50px var(--yellow), 0 0 80px #ffffffc0; }
+            60%  { background: var(--green); box-shadow: 0 0 24px var(--green), 0 0 50px var(--green), 0 0 80px #ffffffc0; }
+            80%  { background: var(--red); box-shadow: 0 0 24px var(--red), 0 0 50px var(--red), 0 0 80px #ffffffc0; }
+            100% { background: var(--party); box-shadow: 0 0 20px var(--party), 0 0 45px var(--party), 0 0 70px #ffffffa0; }
+        }
+        .led.mega {
+            animation: megaStrobe 0.4s linear infinite;
+            width: 22px;
+            height: 22px;
+        }
+
+        @keyframes megaGlow {
+            0%   { box-shadow: 0 20px 30px rgba(0, 0, 0, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.08), 0 0 0 0 var(--party); }
+            50%  { box-shadow: 0 20px 30px rgba(0, 0, 0, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.08), 0 0 60px 12px var(--party); }
+            100% { box-shadow: 0 20px 30px rgba(0, 0, 0, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.08), 0 0 0 0 var(--party); }
+        }
+        .fidget-container.mega { animation: megaGlow 1.2s ease-in-out infinite; }
+
+        .click-button {
+            background: var(--click-bg);
+            border: 1px solid var(--click-border);
+            border-radius: 80px;
+            padding: 28px 0;
+            font-size: 2.4rem;
+            font-weight: 800;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--click-text);
+            box-shadow: 0 12px 0 var(--click-shadow), 0 18px 20px rgba(0, 0, 0, 0.4), inset 0 -4px 6px rgba(0, 0, 0, 0.4), inset 0 4px 8px rgba(255, 255, 255, 0.1);
+            transition: all 0.04s linear, background 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+            cursor: pointer;
+            width: 100%;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .click-button:active {
+            transform: translateY(8px);
+            box-shadow: 0 4px 0 var(--click-shadow), 0 12px 18px rgba(0, 0, 0, 0.3), inset 0 -2px 4px rgba(0, 0, 0, 0.5), inset 0 4px 8px rgba(255, 255, 255, 0.1);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+
+        .ctrl-btn {
+            flex: 1 1 30%;
+            background: var(--ctrl-bg);
+            border: 1px solid var(--ctrl-border);
+            border-radius: 40px;
+            padding: 14px 6px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            color: var(--ctrl-text);
+            box-shadow: 0 6px 0 var(--ctrl-shadow), 0 8px 12px rgba(0, 0, 0, 0.4), inset 0 1px 4px rgba(255, 255, 255, 0.08);
+            transition: all 0.04s linear, background 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            min-width: 0;
+        }
+
+        .ctrl-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 var(--ctrl-shadow), 0 6px 10px rgba(0, 0, 0, 0.3), inset 0 1px 6px rgba(0, 0, 0, 0.4);
+        }
+
+        .reset-btn {
+            background: var(--reset-bg);
+            border-color: var(--reset-border);
+            color: var(--reset-text);
+        }
+
+        .led-btn {
+            background: var(--led-btn-bg);
+            border-color: var(--led-btn-border);
+            color: var(--led-btn-text);
+        }
+
+        .theme-btn {
+            background: var(--theme-btn-bg);
+            border-color: var(--theme-btn-border);
+            color: var(--theme-btn-text);
+        }
+
+        .hint {
+            font-size: 0.7rem;
+            text-align: center;
+            color: var(--hint-color);
+            letter-spacing: 1px;
+            margin-top: 4px;
+            transition: color 0.4s ease;
+        }
+
+        @media (max-width: 480px) {
+            .fidget-container { padding: 20px 16px 24px; border-radius: 40px; }
+            .counter-value { font-size: 3.6rem; }
+            .click-button { font-size: 2rem; padding: 22px 0; }
+            .ctrl-btn { font-size: 0.8rem; padding: 12px 4px; }
+        }
+
+        button:focus { outline: none; }
+    </style>
+</head>
+<body data-theme="midnight">
+    <div class="fidget-container" id="container">
+        <div class="screen">
+            <div class="counter-label">clicks</div>
+            <div id="counterDisplay" class="counter-value">0</div>
+            <div class="led-row">
+                <div id="ledIndicator" class="led"></div>
+                <span id="ledLabel" style="color:var(--hint-color); font-size:0.7rem; letter-spacing:2px;">LED</span>
+            </div>
+        </div>
+
+        <button id="clickButton" class="click-button" aria-label="Click to increment">
+            <span>🔘</span> CLICK
+        </button>
+
+        <div class="controls">
+            <button id="resetButton" class="ctrl-btn reset-btn" aria-label="Reset counter">↺ RESET</button>
+            <button id="ledButton" class="ctrl-btn led-btn" aria-label="Toggle LED">💡 LED</button>
+            <button id="themeButton" class="ctrl-btn theme-btn" aria-label="Cycle theme">🎨 THEME</button>
+        </div>
+        <div id="hint" class="hint">theme: midnight · mega party at 1000</div>
+    </div>
+
+    <script>
+        (function(){
+            const container = document.getElementById('container');
+            const counterDisplay = document.getElementById('counterDisplay');
+            const clickButton = document.getElementById('clickButton');
+            const resetButton = document.getElementById('resetButton');
+            const ledButton = document.getElementById('ledButton');
+            const themeButton = document.getElementById('themeButton');
+            const ledIndicator = document.getElementById('ledIndicator');
+            const ledLabel = document.getElementById('ledLabel');
+            const hint = document.getElementById('hint');
+
+            const THEMES = ['midnight', 'sunset', 'ocean', 'forest', 'candy'];
+            let themeIndex = 0;
+
+            let count = 0;
+            let ledEnabled = true;
+            let audioCtx = null;
+            let pulseTimeout = null;
+
+            const GREEN_MAX   = 9;
+            const YELLOW_MAX  = 49;
+            const RED_MAX     = 99;
+            const PARTY_MIN   = 100;
+            const MEGA_MIN    = 1000;
+
+            // --- click sound ---
+            function playClickSound() {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+                const now = audioCtx.currentTime;
+
+                const osc1 = audioCtx.createOscillator();
+                const gain1 = audioCtx.createGain();
+                osc1.type = 'triangle';
+                osc1.frequency.setValueAtTime(1600, now);
+                osc1.frequency.exponentialRampToValueAtTime(600, now + 0.012);
+                gain1.gain.setValueAtTime(0.25, now);
+                gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+                osc1.connect(gain1); gain1.connect(audioCtx.destination);
+                osc1.start(now); osc1.stop(now + 0.03);
+
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(240, now);
+                osc2.frequency.exponentialRampToValueAtTime(80, now + 0.03);
+                gain2.gain.setValueAtTime(0.35, now);
+                gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                osc2.connect(gain2); gain2.connect(audioCtx.destination);
+                osc2.start(now); osc2.stop(now + 0.04);
+
+                const bufferSize = Math.floor(audioCtx.sampleRate * 0.008);
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noiseSource = audioCtx.createBufferSource();
+                noiseSource.buffer = buffer;
+                const noiseGain = audioCtx.createGain();
+                noiseGain.gain.setValueAtTime(0.12, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.01);
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 2200;
+                filter.Q.value = 0.8;
+                noiseSource.connect(filter); filter.connect(noiseGain); noiseGain.connect(audioCtx.destination);
+                noiseSource.start(now); noiseSource.stop(now + 0.01);
+            }
+
+            // --- tier ---
+            function getTier(c) {
+                if (c >= MEGA_MIN)   return 'mega';
+                if (c >= PARTY_MIN)  return 'party';
+                if (c > RED_MAX)     return 'red';
+                if (c > YELLOW_MAX)  return 'red';
+                if (c > GREEN_MAX)   return 'yellow';
+                return 'green';
+            }
+
+            function tierToLedClass(tier) {
+                if (tier === 'mega')  return 'party';
+                if (tier === 'party') return 'party';
+                return tier;
+            }
+
+            function renderLED() {
+                ledIndicator.classList.remove('green','yellow','red','party','active','strobe','mega');
+
+                if (!ledEnabled) {
+                    ledLabel.textContent = 'LED OFF';
+                    ledLabel.style.color = 'var(--hint-color)';
+                    return;
+                }
+
+                const tier = getTier(count);
+                const cls = tierToLedClass(tier);
+                ledIndicator.classList.add('active', cls);
+
+                if (tier === 'mega') {
+                    ledIndicator.classList.add('mega');
+                    ledLabel.textContent = '★ MEGA ★';
+                    ledLabel.style.color = 'var(--party)';
+                } else if (tier === 'party') {
+                    ledIndicator.classList.add('strobe');
+                    ledLabel.textContent = 'PARTY!';
+                    ledLabel.style.color = 'var(--party)';
+                } else if (tier === 'red') {
+                    ledLabel.textContent = 'HOT';
+                    ledLabel.style.color = 'var(--red)';
+                } else if (tier === 'yellow') {
+                    ledLabel.textContent = 'WARM';
+                    ledLabel.style.color = 'var(--yellow)';
+                } else {
+                    ledLabel.textContent = 'LED';
+                    ledLabel.style.color = 'var(--hint-color)';
+                }
+            }
+
+            function pulseLED() {
+                if (!ledEnabled) return;
+                ledIndicator.classList.remove('pulse');
+                void ledIndicator.offsetWidth;
+                ledIndicator.classList.add('pulse');
+                clearTimeout(pulseTimeout);
+                pulseTimeout = setTimeout(() => ledIndicator.classList.remove('pulse'), 240);
+            }
+
+            function updateUI(opts = {}) {
+                const { didClick = false } = opts;
+                counterDisplay.textContent = count;
+
+                const tier = getTier(count);
+                let col, glow;
+                if (tier === 'mega')       { col = 'var(--party)'; glow = 'var(--party)'; }
+                else if (tier === 'party') { col = 'var(--party)'; glow = 'var(--party)'; }
+                else if (tier === 'red')   { col = 'var(--red)';   glow = 'var(--red)'; }
+                else if (tier === 'yellow'){ col = 'var(--yellow)';glow = 'var(--yellow)'; }
+                else                       { col = 'var(--green)'; glow = 'var(--green)'; }
+
+                counterDisplay.style.color = col;
+                counterDisplay.style.textShadow = `0 0 12px ${glow}, 0 0 30px ${glow}`;
+
+                // mega container glow class
+                if (count >= MEGA_MIN) container.classList.add('mega');
+                else container.classList.remove('mega');
+
+                renderLED();
+                if (didClick) pulseLED();
+            }
+
+            function incrementCounter() {
+                const prev = count;
+                count += 1;
+
+                updateUI({ didClick: true });
+                playClickSound();
+
+                // milestone pop every 10
+                if (count % 10 === 0) {
+                    counterDisplay.animate([
+                        { transform: 'scale(1)' },
+                        { transform: 'scale(1.12)' },
+                        { transform: 'scale(1)' }
+                    ], { duration: 180, easing: 'ease-out' });
+                }
+
+                // party entry flash
+                if (prev < PARTY_MIN && count >= PARTY_MIN) {
+                    container.animate([
+                        { boxShadow: '0 20px 30px rgba(0,0,0,0.6), inset 0 1px 3px rgba(255,255,255,0.08), 0 0 0 0 rgba(255,122,230,0)' },
+                        { boxShadow: '0 20px 30px rgba(0,0,0,0.6), inset 0 1px 3px rgba(255,255,255,0.08), 0 0 40px 8px var(--party)' },
+                        { boxShadow: '0 20px 30px rgba(0,0,0,0.6), inset 0 1px 3px rgba(255,255,255,0.08), 0 0 0 0 rgba(255,122,230,0)' }
+                    ], { duration: 500, easing: 'ease-out' });
+                }
+
+                // MEGA party entry — bigger flash + confetti-ish burst
+                if (prev < MEGA_MIN && count >= MEGA_MIN) {
+                    container.animate([
+                        { transform: 'scale(1)' },
+                        { transform: 'scale(1.03)' },
+                        { transform: 'scale(1)' }
+                    ], { duration: 400, easing: 'ease-out' });
+
+                    // flash screen
+                    container.animate([
+                        { filter: 'brightness(1)' },
+                        { filter: 'brightness(1.8)' },
+                        { filter: 'brightness(1)' }
+                    ], { duration: 600, easing: 'ease-out' });
+
+                    // little celebration sound (rising arpeggio)
+                    if (audioCtx) {
+                        const now = audioCtx.currentTime;
+                        [523, 659, 784, 1047].forEach((freq, i) => {
+                            const o = audioCtx.createOscillator();
+                            const g = audioCtx.createGain();
+                            o.type = 'triangle';
+                            o.frequency.value = freq;
+                            g.gain.setValueAtTime(0, now + i * 0.08);
+                            g.gain.linearRampToValueAtTime(0.18, now + i * 0.08 + 0.02);
+                            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.18);
+                            o.connect(g); g.connect(audioCtx.destination);
+                            o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.2);
+                        });
+                    }
+                }
+            }
+
+            function resetCounter() {
+                count = 0;
+                updateUI();
+            }
+
+            function toggleLED() {
+                ledEnabled = !ledEnabled;
+                if (!ledEnabled) {
+                    ledIndicator.classList.remove('green','yellow','red','party','active','strobe','mega','pulse');
+                    ledLabel.textContent = 'LED OFF';
+                    ledLabel.style.color = 'var(--hint-color)';
+                } else {
+                    renderLED();
+                }
+            }
+
+            function cycleTheme() {
+                themeIndex = (themeIndex + 1) % THEMES.length;
+                const theme = THEMES[themeIndex];
+                document.body.setAttribute('data-theme', theme);
+                hint.textContent = `theme: ${theme} · mega party at 1000`;
+            }
+
+            function init() {
+                updateUI();
+
+                clickButton.addEventListener('click', (e) => { e.preventDefault(); incrementCounter(); });
+                resetButton.addEventListener('click', (e) => { e.preventDefault(); resetCounter(); });
+                ledButton.addEventListener('click', (e) => { e.preventDefault(); toggleLED(); });
+                themeButton.addEventListener('click', (e) => { e.preventDefault(); cycleTheme(); });
+
+                const warmUpAudio = () => {
+                    if (!audioCtx) {
+                        try {
+                            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                        } catch (e) {}
+                    } else if (audioCtx.state === 'suspended') {
+                        audioCtx.resume().catch(() => {});
+                    }
+                    document.removeEventListener('pointerdown', warmUpAudio);
+                    document.removeEventListener('touchstart', warmUpAudio);
+                };
+                document.addEventListener('pointerdown', warmUpAudio, { once: true });
+                document.addEventListener('touchstart', warmUpAudio, { once: true });
+
+                document.querySelectorAll('button').forEach(btn => {
+                    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+                });
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
