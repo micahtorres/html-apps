@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Felt &amp; Fortune — v4</title>
+  <style>
+    :root {
+      --felt-dark: #072014;
+      --felt-mid: #0c3622;
+      --felt-light: #144d31;
+      --panel-bg: rgba(8, 19, 14, 0.93);
+      --gold: #f5c451;
+      --gold-bright: #ffe082;
+      --gold-dim: #9e7821;
+      --crimson: #d93848;
+      --emerald: #2ecc71;
+      --ivory: #f8f5ec;
+      --muted: #9eb3a7;
+      --border: rgba(245, 196, 81, 0.3);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ivory);
+      background:
+        radial-gradient(circle at 50% 12%, var(--felt-light) 0%, var(--felt-mid) 52%, var(--felt-dark) 100%);
+      display: flex;
+      justify-content: center;
+      padding: 52px 12px 16px;
+    }
+
+    /* Always-visible Scroll Credit Pill */
+    .sticky-credits {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      z-index: 40;
+      background: rgba(8, 20, 14, 0.94);
+      border: 1.5px solid rgba(245, 196, 81, 0.65);
+      border-radius: 999px;
+      padding: 6px 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .sticky-credits-label {
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .sticky-credits-val {
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 476px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.96rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .player-greet {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-greet strong {
+      color: var(--ivory);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--gold);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-ghost.muted-sound {
+      color: var(--muted);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-ghost:active {
+      transform: scale(0.97);
+    }
+
+    /* Prominent Credit Showcase */
+    .bankroll-card {
+      background:
+        linear-gradient(135deg, rgba(245, 196, 81, 0.16), rgba(11, 34, 22, 0.95) 45%, rgba(7, 22, 14, 0.98));
+      border: 1.5px solid rgba(245, 196, 81, 0.55);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 0 22px rgba(245, 196, 81, 0.08);
+    }
+
+    .bankroll-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .bankroll-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .bankroll-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .credits-hero {
+      font-size: 2rem;
+      line-height: 1.05;
+      font-weight: 900;
+      color: var(--gold-bright);
+      text-shadow: 0 2px 14px rgba(245, 196, 81, 0.35);
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .credits-hero.pulse-win {
+      color: var(--emerald);
+      transform: scale(1.05);
+    }
+
+    .credits-hero.pulse-loss {
+      color: #ff6b7a;
+      transform: scale(0.97);
+    }
+
+    .delta-pill {
+      margin-top: 4px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .delta-pill.pos {
+      background: rgba(46, 204, 113, 0.18);
+      color: var(--emerald);
+    }
+
+    .delta-pill.neg {
+      background: rgba(217, 56, 72, 0.2);
+      color: #ff6b7a;
+    }
+
+    /* Secondary Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .stat-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      margin-top: 2px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--ivory);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .streak-banner {
+      background: rgba(245, 196, 81, 0.11);
+      border: 1px solid rgba(245, 196, 81, 0.32);
+      border-radius: 11px;
+      padding: 8px 12px;
+      font-size: 0.77rem;
+      color: var(--ivory);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .streak-pill {
+      background: rgba(46, 204, 113, 0.18);
+      color: var(--emerald);
+      border: 1px solid rgba(46, 204, 113, 0.4);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.7rem;
+      white-space: nowrap;
+    }
+
+    /* Main Table */
+    .table-card {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 15px 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 4px;
+      border-radius: 11px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 6px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+      color: #141106;
+    }
+
+    /* Stage */
+    .stage {
+      background: radial-gradient(circle at center, rgba(21, 82, 53, 0.68), rgba(7, 25, 16, 0.94));
+      border: 1px solid rgba(245, 196, 81, 0.22);
+      border-radius: 14px;
+      padding: 16px 12px;
+      min-height: 172px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .reels {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .reel {
+      width: 66px;
+      height: 74px;
+      border-radius: 12px;
+      background: var(--ivory);
+      color: #141815;
+      font-size: 2rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.16), 0 6px 14px rgba(0, 0, 0, 0.4);
+      user-select: none;
+    }
+
+    .reel.spinning {
+      animation: bounceSpin 0.14s infinite alternate;
+    }
+
+    @keyframes bounceSpin {
+      from { transform: translateY(-3px) scale(1.03); }
+      to { transform: translateY(3px) scale(0.98); }
+    }
+
+    /* Animated Wheel Dial */
+    .wheel-wrap {
+      position: relative;
+      width: 128px;
+      height: 128px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 15px solid var(--gold-bright);
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+      z-index: 4;
+    }
+
+    .wheel-dial {
+      width: 122px;
+      height: 122px;
+      border-radius: 50%;
+      border: 4px solid var(--gold);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 0 12px rgba(0, 0, 0, 0.45);
+      position: relative;
+      transition: transform 0.85s cubic-bezier(0.16, 0.88, 0.28, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-hub {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #0b1c13;
+      border: 2px solid var(--gold);
+      color: var(--gold-bright);
+      font-weight: 900;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .payout-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .outcome-banner {
+      min-height: 22px;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .win { color: var(--emerald); }
+    .loss { color: #ff6b7a; }
+    .neutral { color: var(--gold); }
+
+    .badge-toast {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+      background: rgba(245, 196, 81, 0.16);
+      border: 1px solid rgba(245, 196, 81, 0.45);
+      border-radius: 999px;
+      padding: 3px 10px;
+      display: none;
+    }
+
+    .badge-toast.show {
+      display: inline-block;
+    }
+
+    /* Picks */
+    .choice-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .choice-row.three-col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .choice-btn {
+      padding: 11px 8px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      color: var(--ivory);
+    }
+
+    .choice-btn.low { background: #1c4e80; }
+    .choice-btn.high { background: #8f1d2c; }
+    .choice-btn.red { background: #9e1f2d; }
+    .choice-btn.black { background: #1c211e; border-color: rgba(255, 255, 255, 0.18); }
+    .choice-btn.green { background: #146b3e; }
+
+    .choice-btn.selected {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(245, 196, 81, 0.35);
+    }
+
+    /* Lucky Number Side Bet Box */
+    .sidebet-box {
+      background: rgba(245, 196, 81, 0.07);
+      border: 1px dashed rgba(245, 196, 81, 0.4);
+      border-radius: 12px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+    }
+
+    .sidebet-title {
+      font-weight: 800;
+      color: var(--gold-bright);
+      letter-spacing: 0.03em;
+    }
+
+    .sidebet-mult {
+      color: var(--emerald);
+      font-weight: 800;
+    }
+
+    .sidebet-controls {
+      display: grid;
+      grid-template-columns: 104px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .lucky-select {
+      width: 100%;
+      padding: 8px 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #0b1c13;
+      color: var(--gold-bright);
+      font-weight: 800;
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .sidechip-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .sidechip-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(245, 196, 81, 0.28);
+      color: var(--ivory);
+      border-radius: 8px;
+      padding: 7px 2px;
+      font-weight: 700;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .sidechip-btn.selected {
+      background: rgba(245, 196, 81, 0.24);
+      border-color: var(--gold);
+      color: var(--gold-bright);
+    }
+
+    .sidechip-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Bet Controls */
+    .bet-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .bet-amount {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .chip-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(245, 196, 81, 0.35);
+      color: var(--ivory);
+      border-radius: 10px;
+      padding: 9px 4px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .chip-btn.selected {
+      background: rgba(245, 196, 81, 0.22);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .chip-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .play-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #ffd466, var(--gold-dim));
+      color: #141106;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(245, 196, 81, 0.28);
+    }
+
+    .play-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .play-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 9px;
+    }
+
+    .panel-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .badge-chip {
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      opacity: 0.55;
+    }
+
+    .badge-chip.unlocked {
+      background: rgba(245, 196, 81, 0.11);
+      border-color: rgba(245, 196, 81, 0.45);
+      opacity: 1;
+    }
+
+    .badge-name {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--ivory);
+    }
+
+    .badge-chip.unlocked .badge-name {
+      color: var(--gold-bright);
+    }
+
+    .badge-desc {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+    }
+
+    .list-meta {
+      color: var(--muted);
+      font-size: 0.74rem;
+    }
+
+    .score-rank {
+      color: var(--gold);
+      font-weight: 800;
+      margin-right: 6px;
+    }
+
+    .pts-win {
+      font-weight: 800;
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .pts-loss {
+      font-weight: 800;
+      color: #ff6b7a;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      background: #0d2419;
+      border: 1.5px solid var(--gold);
+      border-radius: 18px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      color: var(--gold);
+      font-size: 1.32rem;
+    }
+
+    .modal p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .modal input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--ivory);
+      font-size: 1rem;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .gameover-tag {
+      display: inline-block;
+      background: rgba(217, 56, 72, 0.2);
+      color: #ff6b7a;
+      border: 1px solid rgba(217, 56, 72, 0.5);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .summary-box {
+      background: rgba(0, 0, 0, 0.28);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <!-- Always-visible Scroll Credit Pill -->
+  <div class="sticky-credits" aria-live="polite">
+    <span class="sticky-credits-label">Credits</span>
+    <span class="sticky-credits-val" id="stickyCreditsDisplay">500</span>
+  </div>
+
+  <div class="app">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">Felt &amp; Fortune</span>
+        <span class="player-greet">Player: <strong id="playerNameDisplay">Guest</strong></span>
+      </div>
+      <div class="header-actions">
+        <button class="btn-ghost" id="soundToggleBtn" type="button" aria-pressed="true">SFX: ON</button>
+        <button class="btn-ghost" id="editNameBtn" type="button">Name</button>
+      </div>
+    </header>
+
+    <!-- Prominent Credit Showcase -->
+    <section class="bankroll-card" aria-label="Current Credits">
+      <div>
+        <div class="bankroll-label">Available Credits</div>
+        <div class="bankroll-sub">Peak Run: <strong id="peakDisplay">500</strong> &bull; Top: <strong id="topScoreDisplay">0</strong></div>
+      </div>
+      <div class="bankroll-right">
+        <div class="credits-hero" id="creditsDisplay">500</div>
+        <span class="delta-pill" id="deltaPill">Ready to bet</span>
+      </div>
+    </section>
+
+    <!-- Secondary Stats -->
+    <section class="stats" aria-label="Streaks and Badges">
+      <div class="stat-card">
+        <div class="stat-label">Win Streak</div>
+        <div class="stat-value" id="winStreakDisplay">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Daily Streak</div>
+        <div class="stat-value" id="dailyStreakDisplay">0d</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Badges</div>
+        <div class="stat-value" id="badgeCountDisplay">0/7</div>
+      </div>
+    </section>
+
+    <!-- Streak Banner -->
+    <div class="streak-banner">
+      <span id="streakStatusText">Win streak bonus: +0.00x (2+ wins boosts payout)</span>
+      <span class="streak-pill" id="dailyBonusBadge">Daily +100</span>
+    </div>
+
+    <!-- Main Table -->
+    <main class="table-card">
+      <div class="mode-switch" role="tablist" aria-label="Game Mode">
+        <button class="mode-btn active" id="modeSlotsBtn" type="button">Slots</button>
+        <button class="mode-btn" id="modeDiceBtn" type="button">Dice</button>
+        <button class="mode-btn" id="modeWheelBtn" type="button">Wheel</button>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="reels" id="reels">
+          <div class="reel" id="r1">🍒</div>
+          <div class="reel" id="r2">🍋</div>
+          <div class="reel" id="r3">💎</div>
+        </div>
+        <div class="outcome-banner neutral" id="outcomeBanner">Select a bet and play</div>
+        <div class="badge-toast" id="badgeToast"></div>
+        <div class="payout-hint" id="payoutHint">
+          777 = <strong>10x</strong> &bull; 3 match = <strong>5x</strong> &bull; 2 match = <strong>2x</strong>
+        </div>
+      </div>
+
+      <!-- Dice Choice -->
+      <div class="choice-row" id="diceChoiceRow" style="display: none;">
+        <button class="choice-btn low selected" id="pickLowBtn" type="button">Low (2–6) &bull; 2x</button>
+        <button class="choice-btn high" id="pickHighBtn" type="button">High (8–12) &bull; 2x</button>
+      </div>
+
+      <!-- Wheel Choice -->
+      <div class="choice-row three-col" id="wheelChoiceRow" style="display: none;">
+        <button class="choice-btn red selected" data-wheel="red" type="button">Red &bull; 2x</button>
+        <button class="choice-btn black" data-wheel="black" type="button">Black &bull; 2x</button>
+        <button class="choice-btn green" data-wheel="green" type="button">Green 0 &bull; 12x</button>
+      </div>
+
+      <!-- Lucky Number Side Bet (Dice & Wheel) -->
+      <div class="sidebet-box" id="sideBetBox" style="display: none;">
+        <div class="sidebet-head">
+          <span class="sidebet-title">Lucky Number Side Bet</span>
+          <span class="sidebet-mult" id="sideBetMultLabel">Exact Sum = 6x</span>
+        </div>
+        <div class="sidebet-controls">
+          <select class="lucky-select" id="luckyNumberSelect" aria-label="Lucky Number"></select>
+          <div class="sidechip-row">
+            <button class="sidechip-btn selected" data-sidebet="0" type="button">Off</button>
+            <button class="sidechip-btn" data-sidebet="10" type="button">+10</button>
+            <button class="sidechip-btn" data-sidebet="25" type="button">+25</button>
+            <button class="sidechip-btn" data-sidebet="50" type="button">+50</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Bet Sizing -->
+      <div class="bet-section">
+        <div class="bet-header">
+          <span>Main Wager <span id="totalWagerNote"></span></span>
+          <span class="bet-amount"><span id="betDisplay">50</span> Credits</span>
+        </div>
+        <div class="chip-row">
+          <button class="chip-btn selected" data-bet="50" type="button">50</button>
+          <button class="chip-btn" data-bet="100" type="button">100</button>
+          <button class="chip-btn" data-bet="250" type="button">250</button>
+          <button class="chip-btn" data-bet="all" type="button">All-In</button>
+        </div>
+      </div>
+
+      <button class="play-btn" id="playBtn" type="button">Spin Reels</button>
+    </main>
+
+    <!-- Achievements -->
+    <section class="panel" aria-label="Achievement Badges">
+      <div class="panel-head">
+        <span class="panel-title">Mini Achievements</span>
+        <span class="list-meta" id="badgeProgressLabel">0 of 7 unlocked</span>
+      </div>
+      <div class="badges-grid" id="badgesGrid"></div>
+    </section>
+
+    <!-- Recent History -->
+    <section class="panel" aria-label="Recent Round History">
+      <div class="panel-head">
+        <span class="panel-title">Recent History</span>
+        <button class="btn-ghost" id="clearHistoryBtn" type="button">Clear</button>
+      </div>
+      <ul class="list" id="historyList"></ul>
+    </section>
+
+    <!-- High Scores -->
+    <section class="panel" aria-label="High Scores">
+      <div class="panel-head">
+        <span class="panel-title">High Scores (Peak Credits)</span>
+        <button class="btn-ghost" id="resetScoresBtn" type="button">Clear</button>
+      </div>
+      <ul class="list" id="scoreList"></ul>
+    </section>
+  </div>
+
+  <!-- Name Modal -->
+  <div class="modal-backdrop" id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
+    <div class="modal">
+      <h2 id="nameModalTitle">Welcome to Felt &amp; Fortune</h2>
+      <p>Enter your name to personalize your table, unlock badges, and track high scores.</p>
+      <form id="nameForm">
+        <input
+          type="text"
+          id="nameInput"
+          maxlength="18"
+          placeholder="Your name (e.g. Alex)"
+          autocomplete="nickname"
+          required
+        />
+        <button class="play-btn" type="submit">Start Playing (500 Credits)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop" id="gameOverModal" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+    <div class="modal">
+      <div class="gameover-tag">Out of Credits</div>
+      <h2 id="gameOverTitle">Game Over</h2>
+      <p id="gameOverSubtext">Your bankroll hit zero.</p>
+      <div class="summary-box">
+        <div class="summary-row">
+          <span>Player</span>
+          <strong id="goName">Player</strong>
+        </div>
+        <div class="summary-row">
+          <span>Peak Credits This Run</span>
+          <strong id="goPeak">500</strong>
+        </div>
+        <div class="summary-row">
+          <span>Rounds Played</span>
+          <strong id="goRounds">0</strong>
+        </div>
+      </div>
+      <button class="play-btn" id="newGameBtn" type="button">New Game (Replenish 500)</button>
+    </div>
+  </div>
+
+  <script>
+    const STARTING_CREDITS = 500;
+    const DAILY_BONUS_CREDITS = 100;
+    const STORAGE_KEY = "felt_fortune_v4_data";
+    const SYMBOLS = ["🍒", "🍋", "🔔", "💎", "7️⃣"];
+    const WHEEL_NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+    const BADGE_DEFS = [
+      { id: "first_win", name: "First Payout", desc: "Win any single round" },
+      { id: "streak_3", name: "Hot Hand", desc: "Reach a 3-win streak" },
+      { id: "high_roller", name: "High Roller", desc: "Reach 1,200+ credits" },
+      { id: "all_modes", name: "Table Hopper", desc: "Play Slots, Dice & Wheel" },
+      { id: "lucky_seven", name: "Lucky Seven", desc: "Hit 7️⃣7️⃣7️⃣ or Green 0" },
+      { id: "sharpshooter", name: "Sharpshooter", desc: "Hit a Lucky Number side bet" },
+      { id: "comeback", name: "Comeback Kid", desc: "Win after busting a run" }
+    ];
+
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureCtx() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function tone(freq, duration, type = "sine", gainVal = 0.08, delay = 0) {
+        const c = ensureCtx();
+        if (!c) return;
+        const start = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(gainVal, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      }
+
+      return {
+        setEnabled(val) { enabled = val; },
+        isEnabled() { return enabled; },
+        tick() { tone(520 + Math.random() * 140, 0.045, "triangle", 0.045); },
+        win(big = false) {
+          tone(523.25, 0.12, "triangle", 0.09, 0);
+          tone(659.25, 0.12, "triangle", 0.09, 0.09);
+          tone(783.99, 0.18, "triangle", 0.1, 0.18);
+          if (big) tone(1046.5, 0.28, "sine", 0.11, 0.28);
+        },
+        loss() {
+          tone(280, 0.16, "sawtooth", 0.06, 0);
+          tone(195, 0.22, "sawtooth", 0.06, 0.13);
+        },
+        gameOver() {
+          tone(240, 0.2, "sawtooth", 0.07, 0);
+          tone(185, 0.22, "sawtooth", 0.07, 0.18);
+          tone(130, 0.35, "sawtooth", 0.08, 0.36);
+        },
+        bonus() {
+          tone(587.33, 0.1, "sine", 0.08, 0);
+          tone(880, 0.18, "sine", 0.09, 0.09);
+        }
+      };
+    })();
+
+    let state = {
+      name: "",
+      credits: STARTING_CREDITS,
+      peakCredits: STARTING_CREDITS,
+      rounds: 0,
+      winStreak: 0,
+      dailyStreak: 0,
+      lastPlayDate: "",
+      dailyClaimedToday: false,
+      mode: "slots",
+      selectedBet: 50,
+      dicePick: "low",
+      wheelPick: "red",
+      wheelAngle: 0,
+      luckyDiceNum: 7,
+      luckyWheelNum: 7,
+      sideBetAmount: 0,
+      playedModes: [],
+      unlockedBadges: [],
+      bustedBefore: false,
+      busy: false,
+      highScores: [],
+      history: []
+    };
+
+    const el = {
+      stickyCreditsDisplay: document.getElementById("stickyCreditsDisplay"),
+      playerNameDisplay: document.getElementById("playerNameDisplay"),
+      soundToggleBtn: document.getElementById("soundToggleBtn"),
+      editNameBtn: document.getElementById("editNameBtn"),
+      creditsDisplay: document.getElementById("creditsDisplay"),
+      deltaPill: document.getElementById("deltaPill"),
+      peakDisplay: document.getElementById("peakDisplay"),
+      topScoreDisplay: document.getElementById("topScoreDisplay"),
+      winStreakDisplay: document.getElementById("winStreakDisplay"),
+      dailyStreakDisplay: document.getElementById("dailyStreakDisplay"),
+      badgeCountDisplay: document.getElementById("badgeCountDisplay"),
+      streakStatusText: document.getElementById("streakStatusText"),
+      dailyBonusBadge: document.getElementById("dailyBonusBadge"),
+      modeSlotsBtn: document.getElementById("modeSlotsBtn"),
+      modeDiceBtn: document.getElementById("modeDiceBtn"),
+      modeWheelBtn: document.getElementById("modeWheelBtn"),
+      reels: document.getElementById("reels"),
+      outcomeBanner: document.getElementById("outcomeBanner"),
+      badgeToast: document.getElementById("badgeToast"),
+      payoutHint: document.getElementById("payoutHint"),
+      diceChoiceRow: document.getElementById("diceChoiceRow"),
+      pickLowBtn: document.getElementById("pickLowBtn"),
+      pickHighBtn: document.getElementById("pickHighBtn"),
+      wheelChoiceRow: document.getElementById("wheelChoiceRow"),
+      wheelChoiceBtns: Array.from(document.querySelectorAll("[data-wheel]")),
+      sideBetBox: document.getElementById("sideBetBox"),
+      sideBetMultLabel: document.getElementById("sideBetMultLabel"),
+      luckyNumberSelect: document.getElementById("luckyNumberSelect"),
+      sideChipBtns: Array.from(document.querySelectorAll("[data-sidebet]")),
+      totalWagerNote: document.getElementById("totalWagerNote"),
+      betDisplay: document.getElementById("betDisplay"),
+      chipBtns: Array.from(document.querySelectorAll(".chip-btn")),
+      playBtn: document.getElementById("playBtn"),
+      badgesGrid: document.getElementById("badgesGrid"),
+      badgeProgressLabel: document.getElementById("badgeProgressLabel"),
+      historyList: document.getElementById("historyList"),
+      clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+      scoreList: document.getElementById("scoreList"),
+      resetScoresBtn: document.getElementById("resetScoresBtn"),
+      nameModal: document.getElementById("nameModal"),
+      nameForm: document.getElementById("nameForm"),
+      nameInput: document.getElementById("nameInput"),
+      gameOverModal: document.getElementById("gameOverModal"),
+      gameOverSubtext: document.getElementById("gameOverSubtext"),
+      goName: document.getElementById("goName"),
+      goPeak: document.getElementById("goPeak"),
+      goRounds: document.getElementById("goRounds"),
+      newGameBtn: document.getElementById("newGameBtn")
+    };
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function yesterdayKey() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function applyDailyStreak() {
+      const today = todayKey();
+      if (state.lastPlayDate === today) {
+        state.dailyClaimedToday = true;
+        return;
+      }
+      state.dailyStreak = state.lastPlayDate === yesterdayKey() ? state.dailyStreak + 1 : 1;
+      state.lastPlayDate = today;
+      state.credits += DAILY_BONUS_CREDITS;
+      if (state.credits > state.peakCredits) state.peakCredits = state.credits;
+      state.dailyClaimedToday = true;
+      saveStorage();
+    }
+
+    function loadStorage() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (raw && typeof raw === "object") {
+          if (typeof raw.name === "string") state.name = raw.name;
+          if (Array.isArray(raw.highScores)) state.highScores = raw.highScores;
+          if (Array.isArray(raw.history)) state.history = raw.history;
+          if (typeof raw.dailyStreak === "number") state.dailyStreak = raw.dailyStreak;
+          if (typeof raw.lastPlayDate === "string") state.lastPlayDate = raw.lastPlayDate;
+          if (Array.isArray(raw.unlockedBadges)) state.unlockedBadges = raw.unlockedBadges;
+          if (typeof raw.bustedBefore === "boolean") state.bustedBefore = raw.bustedBefore;
+          if (typeof raw.soundEnabled === "boolean") SoundFX.setEnabled(raw.soundEnabled);
+        }
+      } catch (_) {}
+    }
+
+    function saveStorage() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            name: state.name,
+            highScores: state.highScores,
+            history: state.history,
+            dailyStreak: state.dailyStreak,
+            lastPlayDate: state.lastPlayDate,
+            unlockedBadges: state.unlockedBadges,
+            bustedBefore: state.bustedBefore,
+            soundEnabled: SoundFX.isEnabled()
+          })
+        );
+      } catch (_) {}
+    }
+
+    function streakBonusMultiplier() {
+      if (state.winStreak <= 1) return 0;
+      return Math.min((state.winStreak - 1) * 0.25, 1.0);
+    }
+
+    function unlockBadge(badgeId) {
+      if (state.unlockedBadges.includes(badgeId)) return;
+      const def = BADGE_DEFS.find((b) => b.id === badgeId);
+      if (!def) return;
+      state.unlockedBadges.push(badgeId);
+      saveStorage();
+      SoundFX.bonus();
+      el.badgeToast.textContent = `Badge Unlocked: ${def.name}!`;
+      el.badgeToast.classList.add("show");
+      setTimeout(() => el.badgeToast.classList.remove("show"), 2600);
+    }
+
+    function evaluateBadges({ won = false, luckyHit = false, sideBetHit = false } = {}) {
+      if (won) unlockBadge("first_win");
+      if (state.winStreak >= 3) unlockBadge("streak_3");
+      if (state.credits >= 1200 || state.peakCredits >= 1200) unlockBadge("high_roller");
+      if (
+        state.playedModes.includes("slots") &&
+        state.playedModes.includes("dice") &&
+        state.playedModes.includes("wheel")
+      ) {
+        unlockBadge("all_modes");
+      }
+      if (luckyHit) unlockBadge("lucky_seven");
+      if (sideBetHit) unlockBadge("sharpshooter");
+      if (state.bustedBefore && won) unlockBadge("comeback");
+    }
+
+    function recordHighScore() {
+      if (!state.name || state.peakCredits <= 0) return;
+      state.highScores.push({ name: state.name, score: state.peakCredits });
+      state.highScores.sort((a, b) => b.score - a.score);
+      state.highScores = state.highScores.slice(0, 5);
+      saveStorage();
+    }
+
+    function pushHistory(entry) {
+      state.history.unshift(entry);
+      state.history = state.history.slice(0, 8);
+      saveStorage();
+    }
+
+    function effectiveSideBet() {
+      if (state.mode === "slots" || state.credits <= 0 || state.sideBetAmount <= 0) return 0;
+      if (state.selectedBet === "all") return 0;
+      const remainingAfterMain = Math.max(0, state.credits - Math.min(state.selectedBet, state.credits));
+      return Math.min(state.sideBetAmount, remainingAfterMain);
+    }
+
+    function effectiveMainBet() {
+      if (state.credits <= 0) return 0;
+      if (state.selectedBet === "all") return state.credits;
+      return Math.min(state.selectedBet, state.credits);
+    }
+
+    function wheelColor(num) {
+      if (num === 0) return "green";
+      return num % 2 === 1 ? "red" : "black";
+    }
+
+    function wheelGradient() {
+      const count = WHEEL_NUMBERS.length;
+      const step = 360 / count;
+      const stops = WHEEL_NUMBERS.map((n, i) => {
+        const c = wheelColor(n);
+        const colorHex = c === "green" ? "#147a46" : c === "red" ? "#9e1f2d" : "#181c1a";
+        return `${colorHex} ${i * step}deg ${(i + 1) * step}deg`;
+      });
+      return `conic-gradient(${stops.join(", ")})`;
+    }
+
+    function populateLuckySelect() {
+      if (state.mode === "dice") {
+        el.sideBetMultLabel.textContent = "Exact Sum = 6x";
+        const nums = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+        el.luckyNumberSelect.innerHTML = nums
+          .map((n) => `<option value="${n}" ${n === state.luckyDiceNum ? "selected" : ""}>Lucky #${n}</option>`)
+          .join("");
+      } else if (state.mode === "wheel") {
+        el.sideBetMultLabel.textContent = "Exact Pocket = 10x";
+        el.luckyNumberSelect.innerHTML = WHEEL_NUMBERS
+          .map((n) => `<option value="${n}" ${n === state.luckyWheelNum ? "selected" : ""}>Lucky #${n}</option>`)
+          .join("");
+      }
+    }
+
+    function setDeltaFeedback(net) {
+      el.creditsDisplay.classList.remove("pulse-win", "pulse-loss");
+      el.deltaPill.classList.remove("pos", "neg");
+      if (net > 0) {
+        el.creditsDisplay.classList.add("pulse-win");
+        el.deltaPill.classList.add("pos");
+        el.deltaPill.textContent = `+${net.toLocaleString()} last round`;
+      } else if (net < 0) {
+        el.creditsDisplay.classList.add("pulse-loss");
+        el.deltaPill.classList.add("neg");
+        el.deltaPill.textContent = `${net.toLocaleString()} last round`;
+      } else {
+        el.deltaPill.textContent = "Ready to bet";
+      }
+      setTimeout(() => el.creditsDisplay.classList.remove("pulse-win", "pulse-loss"), 320);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+
+    function renderAll() {
+      const formattedCredits = state.credits.toLocaleString();
+      el.creditsDisplay.textContent = formattedCredits;
+      el.stickyCreditsDisplay.textContent = formattedCredits;
+
+      el.playerNameDisplay.textContent = state.name || "Guest";
+      el.soundToggleBtn.textContent = SoundFX.isEnabled() ? "SFX: ON" : "SFX: OFF";
+      el.soundToggleBtn.classList.toggle("muted-sound", !SoundFX.isEnabled());
+      el.soundToggleBtn.setAttribute("aria-pressed", String(SoundFX.isEnabled()));
+
+      el.peakDisplay.textContent = state.peakCredits.toLocaleString();
+
+      const top = state.highScores.length ? state.highScores[0].score : 0;
+      el.topScoreDisplay.textContent = Math.max(top, state.peakCredits).toLocaleString();
+
+      el.winStreakDisplay.textContent = String(state.winStreak);
+      el.dailyStreakDisplay.textContent = `${state.dailyStreak}d`;
+      el.badgeCountDisplay.textContent = `${state.unlockedBadges.length}/${BADGE_DEFS.length}`;
+      el.badgeProgressLabel.textContent = `${state.unlockedBadges.length} of ${BADGE_DEFS.length} unlocked`;
+
+      const bonus = streakBonusMultiplier();
+      el.streakStatusText.textContent =
+        bonus > 0
+          ? `Active win streak bonus: +${bonus.toFixed(2)}x on wins`
+          : "Win streak bonus: +0.00x (2+ wins boosts payout)";
+
+      el.dailyBonusBadge.textContent = state.dailyClaimedToday
+        ? `Daily +${DAILY_BONUS_CREDITS} Claimed`
+        : `Daily +${DAILY_BONUS_CREDITS}`;
+
+      const mainWager = effectiveMainBet();
+      const sideWager = effectiveSideBet();
+      const totalWager = mainWager + sideWager;
+
+      el.betDisplay.textContent = totalWager.toLocaleString();
+      el.totalWagerNote.textContent =
+        sideWager > 0 ? `(${mainWager} + ${sideWager} lucky)` : "";
+
+      el.chipBtns.forEach((btn) => {
+        const val = btn.dataset.bet;
+        btn.classList.toggle("selected", String(state.selectedBet) === val);
+        if (val !== "all") {
+          btn.disabled = state.busy || state.credits < Number(val);
+        } else {
+          btn.disabled = state.busy || state.credits <= 0;
+        }
+      });
+
+      const availableForSide =
+        state.selectedBet === "all" ? 0 : Math.max(0, state.credits - mainWager);
+
+      el.sideChipBtns.forEach((btn) => {
+        const val = Number(btn.dataset.sidebet);
+        const activeVal = sideWager;
+        btn.classList.toggle("selected", activeVal === val || (val === 0 && activeVal === 0));
+        btn.disabled = state.busy || (val > 0 && availableForSide < val);
+      });
+
+      el.luckyNumberSelect.disabled = state.busy || state.selectedBet === "all";
+      el.playBtn.disabled = state.busy || totalWager <= 0 || state.credits <= 0;
+
+      // Badges
+      el.badgesGrid.innerHTML = BADGE_DEFS.map((b) => {
+        const unlocked = state.unlockedBadges.includes(b.id);
+        return `
+          <div class="badge-chip ${unlocked ? "unlocked" : ""}">
+            <div class="badge-name">${unlocked ? "★ " : ""}${escapeHtml(b.name)}</div>
+            <div class="badge-desc">${escapeHtml(b.desc)}</div>
+          </div>
+        `;
+      }).join("");
+
+      // History
+      if (state.history.length === 0) {
+        el.historyList.innerHTML = `<li class="list-item"><span class="list-meta">No rounds played yet.</span></li>`;
+      } else {
+        el.historyList.innerHTML = state.history
+          .map((item) => {
+            const sign = item.net >= 0 ? "+" : "";
+            const cls = item.net >= 0 ? "pts-win" : "pts-loss";
+            return `
+              <li class="list-item">
+                <div>
+                  <strong>${escapeHtml(item.mode)}</strong>
+                  <div class="list-meta">${escapeHtml(item.summary)}</div>
+                </div>
+                <span class="${cls}">${sign}${item.net.toLocaleString()}</span>
+              </li>
+            `;
+          })
+          .join("");
+      }
+
+      // High scores
+      if (state.highScores.length === 0) {
+        el.scoreList.innerHTML = `<li class="list-item"><span class="list-meta">No high scores recorded yet.</span></li>`;
+      } else {
+        el.scoreList.innerHTML = state.highScores
+          .map(
+            (entry, idx) => `
+              <li class="list-item">
+                <div><span class="score-rank">#${idx + 1}</span><span>${escapeHtml(entry.name)}</span></div>
+                <span class="pts-win">${Number(entry.score).toLocaleString()}</span>
+              </li>
+            `
+          )
+          .join("");
+      }
+    }
+
+    function setMode(newMode) {
+      if (state.busy) return;
+      state.mode = newMode;
+      el.modeSlotsBtn.classList.toggle("active", newMode === "slots");
+      el.modeDiceBtn.classList.toggle("active", newMode === "dice");
+      el.modeWheelBtn.classList.toggle("active", newMode === "wheel");
+
+      el.diceChoiceRow.style.display = newMode === "dice" ? "grid" : "none";
+      el.wheelChoiceRow.style.display = newMode === "wheel" ? "grid" : "none";
+      el.sideBetBox.style.display = newMode === "slots" ? "none" : "flex";
+
+      populateLuckySelect();
+
+      if (newMode === "slots") {
+        el.playBtn.textContent = "Spin Reels";
+        el.reels.innerHTML = `
+          <div class="reel" id="r1">🍒</div>
+          <div class="reel" id="r2">🍋</div>
+          <div class="reel" id="r3">💎</div>
+        `;
+        el.payoutHint.innerHTML = `777 = <strong>10x</strong> &bull; 3 match = <strong>5x</strong> &bull; 2 match = <strong>2x</strong>`;
+      } else if (newMode === "dice") {
+        el.playBtn.textContent = "Roll Two Dice";
+        el.reels.innerHTML = `
+          <div class="reel" id="d1">🎲</div>
+          <div class="reel" id="d2">🎲</div>
+        `;
+        el.payoutHint.innerHTML = `Low = <strong>2–6</strong> (2x) &bull; High = <strong>8–12</strong> (2x) &bull; Lucky # = <strong>6x</strong>`;
+      } else {
+        el.playBtn.textContent = "Spin Wheel";
+        el.reels.innerHTML = `
+          <div class="wheel-wrap">
+            <div class="wheel-pointer"></div>
+            <div class="wheel-dial" id="wheelDial" style="background: ${wheelGradient()}; transform: rotate(${state.wheelAngle}deg);">
+              <div class="wheel-hub" id="wheelHub">0</div>
+            </div>
+          </div>
+        `;
+        el.payoutHint.innerHTML = `Red/Black = <strong>2x</strong> &bull; Green 0 = <strong>12x</strong> &bull; Lucky # = <strong>10x</strong>`;
+      }
+
+      setBanner("Place your bet and play", "neutral");
+      renderAll();
+    }
+
+    function setBanner(text, type) {
+      el.outcomeBanner.textContent = text;
+      el.outcomeBanner.className = `outcome-banner ${type}`;
+    }
+
+    function randomSymbol() {
+      return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+    }
+
+    function randomDie() {
+      return Math.floor(Math.random() * 6) + 1;
+    }
+
+    function playRound() {
+      if (state.busy) return;
+      const mainWager = effectiveMainBet();
+      const sideWager = effectiveSideBet();
+      const totalWager = mainWager + sideWager;
+      if (totalWager <= 0 || totalWager > state.credits) return;
+
+      if (!state.playedModes.includes(state.mode)) {
+        state.playedModes.push(state.mode);
+      }
+
+      state.busy = true;
+      state.credits -= totalWager;
+      state.rounds += 1;
+      renderAll();
+      setBanner("Good luck...", "neutral");
+
+      if (state.mode === "slots") runSlots(mainWager);
+      else if (state.mode === "dice") runDice(mainWager, sideWager);
+      else runWheel(mainWager, sideWager);
+    }
+
+    function runSlots(mainWager) {
+      const r1 = document.getElementById("r1");
+      const r2 = document.getElementById("r2");
+      const r3 = document.getElementById("r3");
+      [r1, r2, r3].forEach((r) => r.classList.add("spinning"));
+
+      const interval = setInterval(() => {
+        r1.textContent = randomSymbol();
+        r2.textContent = randomSymbol();
+        r3.textContent = randomSymbol();
+        SoundFX.tick();
+      }, 85);
+
+      setTimeout(() => {
+        clearInterval(interval);
+        const a = randomSymbol();
+        const b = randomSymbol();
+        const c = randomSymbol();
+        r1.textContent = a;
+        r2.textContent = b;
+        r3.textContent = c;
+        [r1, r2, r3].forEach((r) => r.classList.remove("spinning"));
+
+        const isTripleSeven = a === "7️⃣" && b === "7️⃣" && c === "7️⃣";
+        let baseMult = 0;
+        if (isTripleSeven) baseMult = 10;
+        else if (a === b && b === c) baseMult = 5;
+        else if (a === b || b === c || a === c) baseMult = 2;
+
+        finishRound({
+          modeLabel: "Slots",
+          mainWager,
+          baseMult,
+          sideWager: 0,
+          sideMult: 0,
+          detailText: `${a} ${b} ${c}`,
+          luckyHit: isTripleSeven
+        });
+      }, 760);
+    }
+
+    function runDice(mainWager, sideWager) {
+      const d1 = document.getElementById("d1");
+      const d2 = document.getElementById("d2");
+      [d1, d2].forEach((d) => d.classList.add("spinning"));
+
+      const interval = setInterval(() => {
+        d1.textContent = randomDie();
+        d2.textContent = randomDie();
+        SoundFX.tick();
+      }, 85);
+
+      setTimeout(() => {
+        clearInterval(interval);
+        const v1 = randomDie();
+        const v2 = randomDie();
+        const total = v1 + v2;
+        d1.textContent = v1;
+        d2.textContent = v2;
+        [d1, d2].forEach((d) => d.classList.remove("spinning"));
+
+        const mainWon =
+          (state.dicePick === "low" && total >= 2 && total <= 6) ||
+          (state.dicePick === "high" && total >= 8 && total <= 12);
+
+        const sideWon = sideWager > 0 && total === state.luckyDiceNum;
+        const sideNote = sideWager > 0 ? ` • Lucky #${state.luckyDiceNum}` : "";
+
+        finishRound({
+          modeLabel: "Dice",
+          mainWager,
+          baseMult: mainWon ? 2 : 0,
+          sideWager,
+          sideMult: sideWon ? 6 : 0,
+          detailText: `${state.dicePick.toUpperCase()} vs ${total}${sideNote}`,
+          luckyHit: false
+        });
+      }, 660);
+    }
+
+    function runWheel(mainWager, sideWager) {
+      const dial = document.getElementById("wheelDial");
+      const hub = document.getElementById("wheelHub");
+      const index = Math.floor(Math.random() * WHEEL_NUMBERS.length);
+      const landed = WHEEL_NUMBERS[index];
+      const color = wheelColor(landed);
+
+      const step = 360 / WHEEL_NUMBERS.length;
+      const pocketCenter = index * step + step / 2;
+      const targetMod = (360 - pocketCenter) % 360;
+      const currentMod = ((state.wheelAngle % 360) + 360) % 360;
+      let deltaAngle = targetMod - currentMod;
+      if (deltaAngle <= 0) deltaAngle += 360;
+      state.wheelAngle += 720 + deltaAngle;
+
+      const tickTimer = setInterval(() => SoundFX.tick(), 95);
+      if (dial) dial.style.transform = `rotate(${state.wheelAngle}deg)`;
+
+      setTimeout(() => {
+        clearInterval(tickTimer);
+        if (hub) hub.textContent = String(landed);
+
+        const mainWon = color === state.wheelPick;
+        const baseMult = mainWon ? (color === "green" ? 12 : 2) : 0;
+        const sideWon = sideWager > 0 && landed === state.luckyWheelNum;
+        const sideNote = sideWager > 0 ? ` • Lucky #${state.luckyWheelNum}` : "";
+
+        finishRound({
+          modeLabel: "Wheel",
+          mainWager,
+          baseMult,
+          sideWager,
+          sideMult: sideWon ? 10 : 0,
+          detailText: `${state.wheelPick.toUpperCase()} • ${landed} (${color})${sideNote}`,
+          luckyHit: landed === 0
+        });
+      }, 880);
+    }
+
+    function finishRound({ modeLabel, mainWager, baseMult, sideWager, sideMult, detailText, luckyHit }) {
+      const totalWager = mainWager + sideWager;
+      const anyWin = baseMult > 0 || sideMult > 0;
+      const sideBetHit = sideMult > 0;
+
+      if (anyWin) {
+        state.winStreak += 1;
+        const bonus = streakBonusMultiplier();
+        const mainPayout = baseMult > 0 ? Math.round(mainWager * (baseMult + bonus)) : 0;
+        const sidePayout = sideMult > 0 ? sideWager * sideMult : 0;
+        const totalPayout = mainPayout + sidePayout;
+        const net = totalPayout - totalWager;
+
+        state.credits += totalPayout;
+        if (state.credits > state.peakCredits) {
+          state.peakCredits = state.credits;
+          recordHighScore();
+        }
+
+        SoundFX.win(totalPayout >= totalWager * 4);
+        setDeltaFeedback(net);
+        evaluateBadges({ won: true, luckyHit, sideBetHit });
+
+        const luckyTag = sideBetHit ? ` [LUCKY # HIT +${sidePayout}!]` : "";
+        setBanner(`${detailText} — Won +${totalPayout.toLocaleString()}${luckyTag}`, "win");
+        pushHistory({
+          mode: modeLabel,
+          summary: `${detailText} • Bet ${totalWager}`,
+          net
+        });
+      } else {
+        state.winStreak = 0;
+        SoundFX.loss();
+        setDeltaFeedback(-totalWager);
+        evaluateBadges({ won: false, luckyHit, sideBetHit: false });
+        setBanner(`${detailText} — Lost ${totalWager.toLocaleString()} credits.`, "loss");
+        pushHistory({
+          mode: modeLabel,
+          summary: detailText,
+          net: -totalWager
+        });
+      }
+
+      state.busy = false;
+      renderAll();
+
+      if (state.credits <= 0) {
+        triggerGameOver();
+      }
+    }
+
+    function triggerGameOver() {
+      state.bustedBefore = true;
+      saveStorage();
+      SoundFX.gameOver();
+      recordHighScore();
+      el.goName.textContent = state.name || "Guest";
+      el.goPeak.textContent = state.peakCredits.toLocaleString();
+      el.goRounds.textContent = String(state.rounds);
+      el.gameOverSubtext.textContent = `Tough luck, ${state.name || "Player"}! You are out of credits.`;
+      el.gameOverModal.classList.add("open");
+    }
+
+    function startNewGame() {
+      el.gameOverModal.classList.remove("open");
+      state.credits = STARTING_CREDITS;
+      state.peakCredits = STARTING_CREDITS;
+      state.rounds = 0;
+      state.winStreak = 0;
+      state.selectedBet = 50;
+      state.sideBetAmount = 0;
+      state.busy = false;
+      SoundFX.bonus();
+      setDeltaFeedback(0);
+      setBanner("New game started — 500 credits replenished!", "neutral");
+      renderAll();
+    }
+
+    function openNameModal(prefill = "") {
+      el.nameInput.value = prefill;
+      el.nameModal.classList.add("open");
+      setTimeout(() => el.nameInput.focus(), 50);
+    }
+
+    el.soundToggleBtn.addEventListener("click", () => {
+      SoundFX.setEnabled(!SoundFX.isEnabled());
+      if (SoundFX.isEnabled()) SoundFX.tick();
+      saveStorage();
+      renderAll();
+    });
+
+    el.nameForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cleaned = el.nameInput.value.trim();
+      if (!cleaned) return;
+      state.name = cleaned;
+      applyDailyStreak();
+      saveStorage();
+      el.nameModal.classList.remove("open");
+      renderAll();
+    });
+
+    el.editNameBtn.addEventListener("click", () => {
+      if (!state.busy) openNameModal(state.name);
+    });
+
+    el.modeSlotsBtn.addEventListener("click", () => setMode("slots"));
+    el.modeDiceBtn.addEventListener("click", () => setMode("dice"));
+    el.modeWheelBtn.addEventListener("click", () => setMode("wheel"));
+
+    el.pickLowBtn.addEventListener("click", () => {
+      state.dicePick = "low";
+      el.pickLowBtn.classList.add("selected");
+      el.pickHighBtn.classList.remove("selected");
+    });
+
+    el.pickHighBtn.addEventListener("click", () => {
+      state.dicePick = "high";
+      el.pickHighBtn.classList.add("selected");
+      el.pickLowBtn.classList.remove("selected");
+    });
+
+    el.wheelChoiceBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.wheelPick = btn.dataset.wheel;
+        el.wheelChoiceBtns.forEach((b) => b.classList.toggle("selected", b === btn));
+      });
+    });
+
+    el.luckyNumberSelect.addEventListener("change", () => {
+      const val = Number(el.luckyNumberSelect.value);
+      if (state.mode === "dice") state.luckyDiceNum = val;
+      else if (state.mode === "wheel") state.luckyWheelNum = val;
+    });
+
+    el.sideChipBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.busy) return;
+        state.sideBetAmount = Number(btn.dataset.sidebet);
+        renderAll();
+      });
+    });
+
+    el.chipBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.busy) return;
+        const val = btn.dataset.bet;
+        state.selectedBet = val === "all" ? "all" : Number(val);
+        renderAll();
+      });
+    });
+
+    el.playBtn.addEventListener("click", playRound);
+    el.newGameBtn.addEventListener("click", startNewGame);
+
+    el.clearHistoryBtn.addEventListener("click", () => {
+      state.history = [];
+      saveStorage();
+      renderAll();
+    });
+
+    el.resetScoresBtn.addEventListener("click", () => {
+      state.highScores = [];
+      saveStorage();
+      renderAll();
+    });
+
+    loadStorage();
+    if (state.name) applyDailyStreak();
+    renderAll();
+    if (!state.name) openNameModal("");
+  </script>
+</body>
+</html>
