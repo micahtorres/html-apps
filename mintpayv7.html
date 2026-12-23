@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MintPay · Digital Wallet</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    :root {
+      --green: #12a05c;
+      --green-bright: #16b86a;
+      --green-dark: #0b7a44;
+      --green-soft: #e9f9f0;
+      --green-border: #c6ecd6;
+      --text: #113a26;
+      --text-soft: #5f7c6c;
+    }
+
+    body {
+      background: #f2f8f4;
+      background-image: radial-gradient(circle at 15% 0%, #dff3e7 0%, transparent 45%),
+                        radial-gradient(circle at 90% 100%, #e2f6ea 0%, transparent 40%);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 16px;
+      color: var(--text);
+    }
+
+    /* ============ SPLASH SCREEN ============ */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: linear-gradient(160deg, #12a05c 0%, #0b7a44 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .splash-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .splash-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 2.4rem;
+      letter-spacing: -1px;
+      color: #ffffff;
+      animation: splashPop 0.6s ease;
+    }
+
+    .splash-logo i {
+      font-size: 2.6rem;
+      color: #ffffff;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.25));
+    }
+
+    @keyframes splashPop {
+      0% { opacity: 0; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .splash-tagline {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.75);
+      margin-top: -8px;
+      animation: splashPop 0.7s ease 0.1s both;
+    }
+
+    .splash-loader {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #ffffff;
+      animation: spin 0.85s linear infinite;
+      margin-top: 8px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .splash-footer {
+      position: absolute;
+      bottom: 34px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.55);
+      letter-spacing: 0.4px;
+    }
+
+    /* ============ LOCK SCREEN ============ */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 998;
+      background: linear-gradient(160deg, #12a05c 0%, #0b7a44 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    .lock-screen.active {
+      display: flex;
+    }
+
+    .lock-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .lock-box {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      color: white;
+      animation: splashPop 0.4s ease;
+    }
+
+    .lock-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.8rem;
+      letter-spacing: -0.6px;
+      margin-bottom: 6px;
+    }
+
+    .lock-logo i {
+      font-size: 2rem;
+    }
+
+    .lock-sub {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.75);
+      margin-bottom: 26px;
+      letter-spacing: 0.3px;
+    }
+
+    .code-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .code-box {
+      width: 46px;
+      height: 56px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: white;
+      transition: all 0.15s;
+    }
+
+    .code-box.filled {
+      background: rgba(255, 255, 255, 0.25);
+      border-color: rgba(255, 255, 255, 0.65);
+    }
+
+    .code-box.error {
+      border-color: #ffb3b3;
+      background: rgba(255, 80, 80, 0.25);
+      animation: shake 0.35s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    #lockInput {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 300px;
+      margin-top: 10px;
+    }
+
+    .key {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 16px 0;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      transition: all 0.12s;
+      user-select: none;
+    }
+
+    .key:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .key:active {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(0.96);
+    }
+
+    .key.wide {
+      grid-column: span 1;
+      font-size: 0.95rem;
+    }
+
+    .key .fa-delete-left {
+      font-size: 1.1rem;
+    }
+
+    /* ============ APP CONTAINER ============ */
+    .app-container {
+      position: relative;
+      max-width: 480px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 36px;
+      box-shadow: 0 30px 60px -20px rgba(10, 90, 50, 0.3),
+                  0 0 0 1px rgba(20, 120, 70, 0.07);
+      padding: 22px 20px 24px;
+      transition: all 0.2s ease;
+    }
+
+    .app-container.locked {
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    /* ============ HEADER ============ */
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding: 0 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.4rem;
+      letter-spacing: -0.5px;
+      color: var(--green-dark);
+    }
+
+    .brand i {
+      font-size: 1.6rem;
+      color: var(--green);
+      filter: drop-shadow(0 4px 10px rgba(18, 160, 92, 0.35));
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      border-radius: 40px;
+      padding: 6px 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-pill i {
+      font-size: 0.65rem;
+      color: var(--green);
+    }
+
+    /* ============ BALANCE CARD ============ */
+    .balance-card {
+      background: linear-gradient(145deg, #12a05c 0%, #0b7a44 100%);
+      border-radius: 28px;
+      padding: 22px 22px 20px;
+      color: white;
+      box-shadow: 0 18px 34px -14px rgba(10, 120, 66, 0.65);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .balance-card::after {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 50%;
+      top: -70px;
+      right: -50px;
+    }
+
+    .balance-card::before {
+      content: "";
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 50%;
+      bottom: -50px;
+      left: -30px;
+    }
+
+    .balance-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      opacity: 0.85;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .balance-amount-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .balance-amount {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .eye-btn {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .eye-btn:hover {
+      background: rgba(255, 255, 255, 0.32);
+    }
+
+    .balance-actions {
+      display: flex;
+      gap: 10px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .balance-action {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50px;
+      padding: 11px 8px;
+      color: white;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+      backdrop-filter: blur(4px);
+    }
+
+    .balance-action:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .balance-action i {
+      font-size: 0.85rem;
+    }
+
+    /* ============ QUICK ACTIONS ============ */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .quick-action {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 14px 6px;
+      border-radius: 20px;
+      background: #f7fcf9;
+      border: 1px solid var(--green-border);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .quick-action:hover {
+      background: var(--green-soft);
+      transform: translateY(-2px);
+    }
+
+    .quick-action .qa-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: var(--green-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--green);
+      font-size: 1.15rem;
+    }
+
+    .quick-action span {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-soft);
+      letter-spacing: 0.2px;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .quick-action.topup-action {
+      background: var(--green-soft);
+      border-color: var(--green);
+    }
+
+    .quick-action.topup-action .qa-icon {
+      background: var(--green);
+      color: white;
+    }
+
+    .quick-action.topup-action span {
+      color: var(--green-dark);
+    }
+
+    /* ============ SECTION TITLE ============ */
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--green-dark);
+      letter-spacing: -0.3px;
+      margin-bottom: 12px;
+      padding: 0 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-title .link {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--green);
+      cursor: pointer;
+    }
+
+    /* ============ EXPLORE GRID ============ */
+    .explore-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .explore-card {
+      background: #f7fcf9;
+      border: 1px solid var(--green-border);
+      border-radius: 22px;
+      padding: 16px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .explore-card:hover {
+      background: var(--green-soft);
+      transform: translateY(-2px);
+    }
+
+    .explore-card .ex-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: var(--green-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--green);
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    .explore-card .ex-text h4 {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--green-dark);
+      letter-spacing: -0.2px;
+      margin-bottom: 2px;
+    }
+
+    .explore-card .ex-text p {
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--text-soft);
+    }
+
+    /* ============ AD BANNER ============ */
+    .ad-banner {
+      background: linear-gradient(120deg, #e9f9f0 0%, #d4f2e1 100%);
+      border: 1px solid var(--green-border);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .ad-banner:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px -16px rgba(10, 90, 50, 0.35);
+    }
+
+    .ad-banner .ad-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: white;
+      border: 1px solid var(--green-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--green);
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    .ad-banner .ad-text h4 {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--green-dark);
+      margin-bottom: 3px;
+    }
+
+    .ad-banner .ad-text p {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-soft);
+    }
+
+    .ad-tag {
+      font-size: 0.55rem;
+      font-weight: 700;
+      color: #8aa99a;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-left: auto;
+      align-self: flex-start;
+    }
+
+    /* ============ SCANNER / AMOUNT / LOADING / SUCCESS ============ */
+    .scan-section {
+      background: #f7fcf9;
+      border-radius: 28px;
+      padding: 14px 12px 12px;
+      box-shadow: 0 10px 24px -14px rgba(10, 90, 50, 0.25),
+                  inset 0 0 0 1px var(--green-border);
+      margin-bottom: 20px;
+    }
+
+    #qr-reader {
+      width: 100%;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #eef9f2;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #d6f0e2;
+    }
+
+    .scanner-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 16px;
+      color: #5f9c7d;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .scanner-placeholder i {
+      font-size: 3.2rem;
+      color: #8bc9a8;
+    }
+
+    .scanner-placeholder span {
+      font-size: 0.9rem;
+      font-weight: 500;
+      background: var(--green-soft);
+      padding: 8px 18px;
+      border-radius: 40px;
+      color: var(--green-dark);
+      border: 1px solid var(--green-border);
+    }
+
+    .scan-hint {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: #5f9c7d;
+      font-weight: 500;
+    }
+
+    .scan-hint i {
+      font-size: 0.9rem;
+      color: var(--green);
+    }
+
+    .amount-panel {
+      background: #f7fcf9;
+      border-radius: 26px;
+      padding: 20px 18px 22px;
+      border: 1px solid var(--green-border);
+      box-shadow: 0 12px 28px -18px rgba(10, 90, 50, 0.35);
+      display: none;
+    }
+
+    .field-block {
+      margin-bottom: 16px;
+    }
+
+    .field-block:last-of-type {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #5f9c7d;
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .field-label i {
+      font-size: 0.85rem;
+      color: var(--green);
+    }
+
+    .amount-input-wrapper {
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border-radius: 60px;
+      padding: 0 20px;
+      border: 1.5px solid var(--green-border);
+      transition: border 0.15s, box-shadow 0.15s;
+    }
+
+    .amount-input-wrapper:focus-within {
+      border-color: var(--green);
+      box-shadow: 0 0 0 4px rgba(18, 160, 92, 0.15);
+    }
+
+    .currency-symbol {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: var(--green);
+      margin-right: 6px;
+    }
+
+    #amountInput {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 17px 0;
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      outline: none;
+      letter-spacing: -0.5px;
+    }
+
+    #amountInput::placeholder {
+      color: #b9d9c6;
+      font-weight: 500;
+      font-size: 1.4rem;
+    }
+
+    .text-input {
+      width: 100%;
+      background: #ffffff;
+      border: 1.5px solid var(--green-border);
+      border-radius: 60px;
+      padding: 15px 20px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--green-dark);
+      outline: none;
+      transition: border 0.15s, box-shadow 0.15s;
+    }
+
+    .text-input::placeholder {
+      color: #b9d9c6;
+      font-weight: 500;
+    }
+
+    .text-input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 4px rgba(18, 160, 92, 0.15);
+    }
+
+    .pay-btn {
+      width: 100%;
+      background: var(--green);
+      border: none;
+      border-radius: 60px;
+      padding: 19px 16px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 24px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 14px 26px -10px rgba(18, 160, 92, 0.6);
+      letter-spacing: 0.2px;
+    }
+
+    .pay-btn i {
+      font-size: 1.25rem;
+    }
+
+    .pay-btn:hover {
+      background: var(--green-bright);
+      transform: translateY(-1px);
+      box-shadow: 0 18px 30px -10px rgba(18, 160, 92, 0.75);
+    }
+
+    .pay-btn:active {
+      background: var(--green-dark);
+      transform: translateY(1px);
+    }
+
+    /* ============ LOADING ============ */
+    .loading-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 10px 50px;
+    }
+
+    .spinner {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 6px solid var(--green-soft);
+      border-top-color: var(--green);
+      border-right-color: var(--green);
+      animation: spin 0.9s linear infinite;
+      margin-bottom: 26px;
+    }
+
+    .loading-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--green-dark);
+      letter-spacing: -0.3px;
+      margin-bottom: 8px;
+    }
+
+    .loading-sub {
+      font-size: 0.9rem;
+      color: #5f9c7d;
+      font-weight: 500;
+    }
+
+    /* ============ SUCCESS ============ */
+    .success-screen {
+      display: none;
+      flex-direction: column;
+      align-items: stretch;
+      text-align: center;
+      position: relative;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--green-soft);
+      border: 1.5px solid var(--green-border);
+      color: var(--green-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      z-index: 5;
+      box-shadow: 0 6px 14px -8px rgba(10, 90, 50, 0.4);
+    }
+
+    .close-btn:hover {
+      background: var(--green);
+      color: white;
+      border-color: var(--green);
+      transform: rotate(90deg);
+    }
+
+    .success-icon {
+      font-size: 4.2rem;
+      color: var(--green);
+      filter: drop-shadow(0 10px 24px rgba(18, 160, 92, 0.4));
+      margin-bottom: 10px;
+    }
+
+    .success-title {
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      color: var(--green-dark);
+      margin-bottom: 8px;
+    }
+
+    .success-sub {
+      font-size: 0.88rem;
+      color: var(--green-dark);
+      font-weight: 600;
+      margin-bottom: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--green-soft);
+      padding: 7px 18px;
+      border-radius: 40px;
+      width: fit-content;
+      margin-left: auto;
+      margin-right: auto;
+      border: 1px solid var(--green-border);
+    }
+
+    .detail-card {
+      background: #f7fcf9;
+      border-radius: 28px;
+      padding: 22px 20px 18px;
+      margin: 16px 0 6px;
+      border: 1px solid var(--green-border);
+      box-shadow: 0 14px 30px -20px rgba(10, 90, 50, 0.3);
+      text-align: left;
+    }
+
+    .store-badge {
+      background: #ffffff;
+      padding: 14px 16px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      border: 1.5px solid var(--green-border);
+      box-shadow: 0 4px 12px -8px rgba(10, 90, 50, 0.2);
+    }
+
+    .store-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--green-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 62%;
+    }
+
+    .store-name i {
+      color: var(--green);
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .paid-via {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--green-soft);
+      padding: 6px 14px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      color: var(--green-dark);
+      border: 1px solid var(--green-border);
+      flex-shrink: 0;
+    }
+
+    .paid-via i {
+      color: var(--green);
+      font-size: 0.8rem;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 11px 0;
+      border-bottom: 1px dashed var(--green-border);
+    }
+
+    .detail-label {
+      font-size: 0.85rem;
+      color: #5f9c7d;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .detail-label i {
+      color: var(--green);
+      font-size: 0.85rem;
+    }
+
+    .detail-value {
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--green-dark);
+      letter-spacing: -0.2px;
+    }
+
+    .total-row {
+      margin-top: 10px;
+      padding-top: 14px;
+      border-top: 2px solid var(--green-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .total-label {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .total-amount {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--green);
+      letter-spacing: -0.5px;
+    }
+
+    .reference-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+      border-radius: 50px;
+      padding: 12px 18px;
+      margin: 16px 0 10px;
+      border: 1.5px solid var(--green-border);
+      font-size: 0.9rem;
+      box-shadow: 0 4px 12px -8px rgba(10, 90, 50, 0.2);
+    }
+
+    .ref-label {
+      color: #5f9c7d;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ref-label i {
+      color: var(--green);
+    }
+
+    .ref-number {
+      font-family: 'Courier New', monospace;
+      font-weight: 700;
+      color: var(--green-dark);
+      letter-spacing: 1.5px;
+      background: var(--green-soft);
+      padding: 5px 12px;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      border: 1px solid var(--green-border);
+    }
+
+    .date-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 6px 0;
+      font-size: 0.9rem;
+      color: #5f9c7d;
+      border-top: 1px dashed var(--green-border);
+      margin-top: 12px;
+      font-weight: 500;
+    }
+
+    .date-row i {
+      margin-right: 7px;
+      color: var(--green);
+    }
+
+    /* ============ TRANSACTION HISTORY ============ */
+    .txn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .txn-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #f7fcf9;
+      border: 1px solid var(--green-border);
+      border-radius: 20px;
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .txn-item:hover {
+      background: var(--green-soft);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px -14px rgba(10, 90, 50, 0.4);
+    }
+
+    .txn-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: var(--green-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--green);
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .txn-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .txn-info h4 {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+
+    .txn-info p {
+      font-size: 0.68rem;
+      color: var(--text-soft);
+      font-weight: 500;
+    }
+
+    .txn-amount {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--green-dark);
+      flex-shrink: 0;
+    }
+
+    .txn-amount.negative {
+      color: #c0392b;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 10px;
+      color: var(--text-soft);
+      font-size: 0.85rem;
+      font-weight: 500;
+      background: #f7fcf9;
+      border: 1px dashed var(--green-border);
+      border-radius: 20px;
+      margin-bottom: 18px;
+    }
+
+    .empty-state i {
+      display: block;
+      font-size: 1.8rem;
+      color: #a8cfb9;
+      margin-bottom: 8px;
+    }
+
+    /* ============ MODAL ============ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 40, 25, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 28px;
+      padding: 26px 22px;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 30px 60px -20px rgba(10, 60, 35, 0.5);
+      border: 1px solid var(--green-border);
+      animation: modalIn 0.2s ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-box h3 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--green-dark);
+      margin-bottom: 6px;
+      letter-spacing: -0.3px;
+    }
+
+    .modal-box p {
+      font-size: 0.82rem;
+      color: var(--text-soft);
+      font-weight: 500;
+      margin-bottom: 18px;
+    }
+
+    .modal-amount-wrap {
+      display: flex;
+      align-items: center;
+      background: #f7fcf9;
+      border: 1.5px solid var(--green-border);
+      border-radius: 60px;
+      padding: 0 20px;
+      margin-bottom: 18px;
+    }
+
+    .modal-amount-wrap:focus-within {
+      border-color: var(--green);
+      box-shadow: 0 0 0 4px rgba(18, 160, 92, 0.15);
+    }
+
+    .modal-amount-wrap .currency-symbol {
+      font-size: 1.4rem;
+      color: var(--green);
+    }
+
+    #topupAmount {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 15px 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      outline: none;
+    }
+
+    .modal-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: 50px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+    }
+
+    .modal-btn.cancel {
+      background: var(--green-soft);
+      color: var(--green-dark);
+      border: 1px solid var(--green-border);
+    }
+
+    .modal-btn.cancel:hover {
+      background: #d8f2e4;
+    }
+
+    .modal-btn.confirm {
+      background: var(--green);
+      color: white;
+      box-shadow: 0 10px 20px -8px rgba(18, 160, 92, 0.6);
+    }
+
+    .modal-btn.confirm:hover {
+      background: var(--green-bright);
+    }
+
+    /* ============ VIEWS ============ */
+    .view {
+      display: none;
+    }
+    .view.active {
+      display: block;
+    }
+
+    /* ============ BACK BUTTON ============ */
+    .back-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .back-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      color: var(--green-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-size: 0.95rem;
+    }
+
+    .back-btn:hover {
+      background: var(--green);
+      color: white;
+    }
+
+    .back-bar h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--green-dark);
+      letter-spacing: -0.3px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* toast */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #113a26;
+      color: white;
+      padding: 12px 22px;
+      border-radius: 50px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============ SPLASH SCREEN ============ -->
+<div class="splash-screen" id="splashScreen">
+  <div class="splash-logo">
+    <i class="fas fa-leaf"></i> MintPay
+  </div>
+  <div class="splash-tagline">Pay smart. Live green.</div>
+  <div class="splash-loader"></div>
+  <div class="splash-footer">Secured by MintPay · v7</div>
+</div>
+
+<!-- ============ LOCK SCREEN ============ -->
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-box">
+    <div class="lock-logo">
+      <i class="fas fa-leaf"></i> MintPay
+    </div>
+    <div class="lock-sub">Enter your 6-digit passcode</div>
+
+    <div class="code-row" id="codeRow">
+      <div class="code-box"></div>
+      <div class="code-box"></div>
+      <div class="code-box"></div>
+      <div class="code-box"></div>
+      <div class="code-box"></div>
+      <div class="code-box"></div>
+    </div>
+
+    <input type="tel" id="lockInput" inputmode="numeric" maxlength="6" autocomplete="off">
+
+    <div class="keypad">
+      <div class="key" data-key="1">1</div>
+      <div class="key" data-key="2">2</div>
+      <div class="key" data-key="3">3</div>
+      <div class="key" data-key="4">4</div>
+      <div class="key" data-key="5">5</div>
+      <div class="key" data-key="6">6</div>
+      <div class="key" data-key="7">7</div>
+      <div class="key" data-key="8">8</div>
+      <div class="key" data-key="9">9</div>
+      <div class="key wide" data-key="clear" style="font-size:0.8rem;">Clear</div>
+      <div class="key" data-key="0">0</div>
+      <div class="key" data-key="back"><i class="fas fa-delete-left"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="app-container locked" id="appContainer">
+
+  <!-- ============ HEADER ============ -->
+  <div class="brand-bar">
+    <div class="brand">
+      <i class="fas fa-leaf"></i> MintPay
+    </div>
+    <div class="header-right">
+      <div class="status-pill">
+        <i class="fas fa-circle"></i> Verified
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ VIEW: HOME ============ -->
+  <div id="viewHome" class="view active">
+
+    <!-- Balance card -->
+    <div class="balance-card">
+      <div class="balance-label">
+        <i class="fas fa-wallet"></i> Available balance
+      </div>
+      <div class="balance-amount-row">
+        <div class="balance-amount" id="balanceDisplay">₱1,587.55</div>
+        <button class="eye-btn" id="toggleBalance" aria-label="Toggle balance visibility">
+          <i class="fas fa-eye" id="eyeIcon"></i>
+        </button>
+      </div>
+      <div class="balance-actions">
+        <button class="balance-action" id="btnPayQR">
+          <i class="fas fa-qrcode"></i> Pay QR
+        </button>
+        <button class="balance-action" id="btnTransfer">
+          <i class="fas fa-paper-plane"></i> Transfer
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="quick-actions">
+      <div class="quick-action" data-dummy="Send">
+        <div class="qa-icon"><i class="fas fa-paper-plane"></i></div>
+        <span>Send</span>
+      </div>
+      <div class="quick-action" data-dummy="Load">
+        <div class="qa-icon"><i class="fas fa-mobile-alt"></i></div>
+        <span>Load</span>
+      </div>
+      <div class="quick-action" data-dummy="Transfer">
+        <div class="qa-icon"><i class="fas fa-exchange-alt"></i></div>
+        <span>Transfer</span>
+      </div>
+      <div class="quick-action" data-dummy="Bills">
+        <div class="qa-icon"><i class="fas fa-file-invoice"></i></div>
+        <span>Bills</span>
+      </div>
+      <div class="quick-action" data-dummy="Cards">
+        <div class="qa-icon"><i class="fas fa-credit-card"></i></div>
+        <span>Cards</span>
+      </div>
+      <div class="quick-action topup-action" id="btnTopup">
+        <div class="qa-icon"><i class="fas fa-plus-circle"></i></div>
+        <span>Top Up</span>
+      </div>
+    </div>
+
+    <!-- Transaction history -->
+    <div class="section-title">
+      <span>Recent transactions</span>
+      <span class="link" id="seeAllTxn">See all</span>
+    </div>
+    <div id="txnList" class="txn-list"></div>
+
+    <!-- Explore the app -->
+    <div class="section-title">
+      <span>Explore the app</span>
+      <span class="link" data-dummy="Explore">View all</span>
+    </div>
+    <div class="explore-grid">
+      <div class="explore-card" data-dummy="Food Hub">
+        <div class="ex-icon"><i class="fas fa-utensils"></i></div>
+        <div class="ex-text">
+          <h4>Food Hub</h4>
+          <p>Order &amp; pay</p>
+        </div>
+      </div>
+      <div class="explore-card" data-dummy="Travel">
+        <div class="ex-icon"><i class="fas fa-plane"></i></div>
+        <div class="ex-text">
+          <h4>Travel</h4>
+          <p>Book trips</p>
+        </div>
+      </div>
+      <div class="explore-card" data-dummy="MintPay Invest">
+        <div class="ex-icon"><i class="fas fa-chart-line"></i></div>
+        <div class="ex-text">
+          <h4>MintPay Invest</h4>
+          <p>Grow funds</p>
+        </div>
+      </div>
+      <div class="explore-card" data-dummy="Shop">
+        <div class="ex-icon"><i class="fas fa-shopping-bag"></i></div>
+        <div class="ex-text">
+          <h4>Shop</h4>
+          <p>Deals &amp; more</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- MintPay Rewards -->
+    <div class="ad-banner" data-dummy="MintPay Rewards">
+      <div class="ad-icon"><i class="fas fa-gift"></i></div>
+      <div class="ad-text">
+        <h4>MintPay Rewards</h4>
+        <p>Earn points on every payment</p>
+      </div>
+    </div>
+
+    <!-- Bogus ads -->
+    <div class="ad-banner" data-dummy="Ad">
+      <div class="ad-icon"><i class="fas fa-tags"></i></div>
+      <div class="ad-text">
+        <h4>MintPay Flash Sale</h4>
+        <p>Up to 50% off at partner stores this weekend.</p>
+      </div>
+      <span class="ad-tag">Ad</span>
+    </div>
+
+    <div class="ad-banner" data-dummy="Ad">
+      <div class="ad-icon"><i class="fas fa-bolt"></i></div>
+      <div class="ad-text">
+        <h4>Refer &amp; earn ₱200</h4>
+        <p>Invite friends to MintPay and get rewarded.</p>
+      </div>
+      <span class="ad-tag">Ad</span>
+    </div>
+
+  </div>
+
+  <!-- ============ VIEW: QR PAYMENT ============ -->
+  <div id="viewPay" class="view">
+    <div class="back-bar">
+      <button class="back-btn" id="backFromPay"><i class="fas fa-arrow-left"></i></button>
+      <h2>Pay via QR</h2>
+    </div>
+
+    <div id="scannerSection">
+      <div class="scan-section">
+        <div id="qr-reader">
+          <div class="scanner-placeholder" id="scannerPlaceholder">
+            <i class="fas fa-camera"></i>
+            <span>Starting camera…</span>
+          </div>
+        </div>
+        <div class="scan-hint">
+          <i class="fas fa-qrcode"></i> Align QR code inside the frame
+        </div>
+      </div>
+    </div>
+
+    <div id="amountPanel" class="amount-panel">
+      <div class="field-block">
+        <div class="field-label">
+          <i class="fas fa-store"></i> Store name
+        </div>
+        <input type="text" id="storeInput" class="text-input" placeholder="Input store name" maxlength="40">
+      </div>
+
+      <div class="field-block">
+        <div class="field-label">
+          <i class="fas fa-peso-sign"></i> Enter amount
+        </div>
+        <div class="amount-input-wrapper">
+          <span class="currency-symbol">₱</span>
+          <input type="number" id="amountInput" placeholder="0.00" min="0.01" step="0.01">
+        </div>
+      </div>
+
+      <button class="pay-btn" id="payButton">
+        <i class="fas fa-check-circle"></i> Pay now
+      </button>
+    </div>
+
+    <div id="loadingScreen" class="loading-screen">
+      <div class="spinner"></div>
+      <div class="loading-title">Processing payment…</div>
+      <div class="loading-sub">Please don't close this window.</div>
+    </div>
+
+    <div id="successScreen" class="success-screen">
+      <button class="close-btn" id="closeSuccessBtn" aria-label="Exit">
+        <i class="fas fa-times"></i>
+      </button>
+
+      <div class="success-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="success-title">Payment successful</div>
+      <div class="success-sub">
+        <i class="fas fa-shield-alt"></i> Paid via MintPay
+      </div>
+
+      <div class="detail-card">
+        <div class="store-badge">
+          <div class="store-name" id="displayStoreName">
+            <i class="fas fa-store"></i> <span>Retail Store</span>
+          </div>
+          <div class="paid-via">
+            <i class="fas fa-bolt"></i> Instant
+          </div>
+        </div>
+
+        <div class="detail-row">
+          <span class="detail-label"><i class="fas fa-tag"></i> Amount</span>
+          <span class="detail-value" id="displayAmount">₱0.00</span>
+        </div>
+
+        <div class="total-row">
+          <span class="total-label">Total amount</span>
+          <span class="total-amount" id="displayTotal">₱0.00</span>
+        </div>
+
+        <div class="reference-row">
+          <span class="ref-label"><i class="fas fa-hashtag"></i> Reference no.</span>
+          <span class="ref-number" id="refNumber">0000000000000</span>
+        </div>
+
+        <div class="date-row">
+          <span><i class="far fa-calendar-alt"></i> Date</span>
+          <span id="displayDate">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: TOP UP ============ -->
+  <div class="modal-overlay" id="topupModal">
+    <div class="modal-box">
+      <h3>Top up balance</h3>
+      <p>Add funds to your MintPay wallet.</p>
+      <div class="modal-amount-wrap">
+        <span class="currency-symbol">₱</span>
+        <input type="number" id="topupAmount" placeholder="0.00" min="1" step="0.01">
+      </div>
+      <div class="modal-btns">
+        <button class="modal-btn cancel" id="topupCancel">Cancel</button>
+        <button class="modal-btn confirm" id="topupConfirm">Add funds</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+</div>
+
+<script>
+  (function() {
+    /* ============================================================
+       🔐 EDIT THIS: Your 6-digit passcode
+       ============================================================ */
+    const PASSCODE = "221471";   // <-- change this to your 6-digit combo
+
+    /* ================= SPLASH → LOCK → APP FLOW ================= */
+    const splashScreen = document.getElementById('splashScreen');
+    const lockScreen = document.getElementById('lockScreen');
+    const appContainer = document.getElementById('appContainer');
+    const lockInput = document.getElementById('lockInput');
+    const codeBoxes = document.querySelectorAll('#codeRow .code-box');
+
+    let lockDone = false;
+
+    setTimeout(() => {
+      splashScreen.classList.add('fade-out');
+      setTimeout(() => {
+        splashScreen.style.display = 'none';
+        showLockScreen();
+      }, 450);
+    }, 2000);
+
+    function showLockScreen() {
+      if (lockDone) return;
+      lockScreen.classList.add('active');
+      setTimeout(() => lockInput.focus(), 150);
+    }
+
+    let entered = '';
+
+    function updateBoxes() {
+      codeBoxes.forEach((box, i) => {
+        if (i < entered.length) {
+          box.textContent = '•';
+          box.classList.add('filled');
+        } else {
+          box.textContent = '';
+          box.classList.remove('filled');
+        }
+        box.classList.remove('error');
+      });
+    }
+
+    function resetCode() {
+      entered = '';
+      lockInput.value = '';
+      updateBoxes();
+    }
+
+    function checkCode() {
+      if (entered.length === 6) {
+        if (entered === PASSCODE) {
+          lockDone = true;
+          lockScreen.classList.add('fade-out');
+          appContainer.classList.remove('locked');
+          setTimeout(() => {
+            lockScreen.classList.remove('active');
+            lockScreen.classList.remove('fade-out');
+          }, 400);
+        } else {
+          codeBoxes.forEach(b => b.classList.add('error'));
+          setTimeout(() => { resetCode(); }, 450);
+        }
+      }
+    }
+
+    function pressKey(key) {
+      if (lockDone) return;
+      if (key === 'back') {
+        entered = entered.slice(0, -1);
+        lockInput.value = entered;
+        updateBoxes();
+        return;
+      }
+      if (key === 'clear') {
+        resetCode();
+        return;
+      }
+      if (entered.length < 6) {
+        entered += key;
+        lockInput.value = entered;
+        updateBoxes();
+        checkCode();
+      }
+    }
+
+    document.querySelectorAll('.keypad .key').forEach(k => {
+      k.addEventListener('click', () => pressKey(k.getAttribute('data-key')));
+    });
+
+    lockInput.addEventListener('input', (e) => {
+      const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+      entered = val;
+      e.target.value = val;
+      updateBoxes();
+      checkCode();
+    });
+
+    lockInput.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+      entered = pasted;
+      lockInput.value = pasted;
+      updateBoxes();
+      checkCode();
+    });
+
+    /* ================= STATE ================= */
+    let balance = 1587.55;
+    let transactions = [];
+    let html5QrCode = null;
+    let scanning = false;
+    let qrDetected = false;
+    let processingTimeout = null;
+    let balanceVisible = true;
+
+    /* ================= DOM ================= */
+    const viewHome = document.getElementById('viewHome');
+    const viewPay = document.getElementById('viewPay');
+
+    const balanceDisplay = document.getElementById('balanceDisplay');
+    const toggleBalance = document.getElementById('toggleBalance');
+    const eyeIcon = document.getElementById('eyeIcon');
+    const txnList = document.getElementById('txnList');
+
+    const scannerSection = document.getElementById('scannerSection');
+    const amountPanel = document.getElementById('amountPanel');
+    const loadingScreen = document.getElementById('loadingScreen');
+    const successScreen = document.getElementById('successScreen');
+    const qrReaderDiv = document.getElementById('qr-reader');
+    const amountInput = document.getElementById('amountInput');
+    const storeInput = document.getElementById('storeInput');
+    const payButton = document.getElementById('payButton');
+    const closeSuccessBtn = document.getElementById('closeSuccessBtn');
+    const backFromPay = document.getElementById('backFromPay');
+
+    const displayAmount = document.getElementById('displayAmount');
+    const displayTotal = document.getElementById('displayTotal');
+    const displayStoreName = document.getElementById('displayStoreName');
+    const refNumberSpan = document.getElementById('refNumber');
+    const displayDate = document.getElementById('displayDate');
+
+    const topupModal = document.getElementById('topupModal');
+    const topupAmount = document.getElementById('topupAmount');
+    const topupCancel = document.getElementById('topupCancel');
+    const topupConfirm = document.getElementById('topupConfirm');
+    const btnTopup = document.getElementById('btnTopup');
+
+    const toastEl = document.getElementById('toast');
+
+    /* ================= HELPERS ================= */
+    function formatPeso(amount) {
+      return '₱' + amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function generateReference() {
+      let ref = '';
+      for (let i = 0; i < 13; i++) ref += Math.floor(Math.random() * 10);
+      return ref;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    /* ================= BALANCE / HISTORY RENDER ================= */
+    function renderBalance() {
+      if (balanceVisible) {
+        balanceDisplay.textContent = formatPeso(balance);
+        eyeIcon.className = 'fas fa-eye';
+      } else {
+        balanceDisplay.textContent = '₱••••••';
+        eyeIcon.className = 'fas fa-eye-slash';
+      }
+    }
+
+    toggleBalance.addEventListener('click', () => {
+      balanceVisible = !balanceVisible;
+      renderBalance();
+    });
+
+    function renderTransactions() {
+      if (!transactions.length) {
+        txnList.innerHTML = `<div class="empty-state">
+          <i class="fas fa-receipt"></i>
+          No transactions yet. Pay via QR to get started.
+        </div>`;
+        return;
+      }
+      txnList.innerHTML = transactions.slice(0, 5).map((t, i) => `
+        <div class="txn-item" data-txn-index="${i}">
+          <div class="txn-icon"><i class="fas fa-qrcode"></i></div>
+          <div class="txn-info">
+            <h4>${escapeHtml(t.store)}</h4>
+            <p>${escapeHtml(t.date)} · Ref ${t.ref.slice(0,6)}…</p>
+          </div>
+          <div class="txn-amount negative">-${formatPeso(t.amount)}</div>
+        </div>
+      `).join('');
+
+      txnList.querySelectorAll('.txn-item').forEach(el => {
+        el.addEventListener('click', () => {
+          const idx = parseInt(el.getAttribute('data-txn-index'), 10);
+          const t = transactions[idx];
+          if (!t) return;
+          openTransactionDetail(t);
+        });
+      });
+    }
+
+    function openTransactionDetail(t) {
+      viewHome.classList.remove('active');
+      viewPay.classList.add('active');
+      resetPayView();
+      scannerSection.classList.add('hidden');
+      amountPanel.style.display = 'none';
+      loadingScreen.style.display = 'none';
+      successScreen.style.display = 'flex';
+      const formatted = formatPeso(t.amount);
+      displayAmount.textContent = formatted;
+      displayTotal.textContent = formatted;
+      displayStoreName.innerHTML = `<i class="fas fa-store"></i> <span>${escapeHtml(t.store)}</span>`;
+      refNumberSpan.textContent = t.ref;
+      displayDate.textContent = t.date;
+    }
+
+    /* ================= VIEW SWITCHING ================= */
+    function showHome() {
+      viewHome.classList.add('active');
+      viewPay.classList.remove('active');
+      stopScanner();
+      resetPayView();
+      renderBalance();
+      renderTransactions();
+    }
+
+    function showPay() {
+      viewHome.classList.remove('active');
+      viewPay.classList.add('active');
+      resetPayView();
+      startScanner();
+    }
+
+    function resetPayView() {
+      if (processingTimeout) { clearTimeout(processingTimeout); processingTimeout = null; }
+      qrDetected = false;
+      amountPanel.style.display = 'none';
+      loadingScreen.style.display = 'none';
+      successScreen.style.display = 'none';
+      scannerSection.classList.remove('hidden');
+    }
+
+    /* ================= QR SCANNER ================= */
+    function startScanner() {
+      if (scanning) return;
+      if (html5QrCode) {
+        try { html5QrCode.stop().catch(() => {}); } catch (e) {}
+        html5QrCode = null;
+      }
+
+      qrReaderDiv.innerHTML = '';
+      const placeholder = document.createElement('div');
+      placeholder.className = 'scanner-placeholder';
+      placeholder.id = 'scannerPlaceholder';
+      placeholder.innerHTML = `<i class="fas fa-camera"></i><span>Starting camera…</span>`;
+      qrReaderDiv.appendChild(placeholder);
+
+      html5QrCode = new Html5Qrcode("qr-reader");
+      const config = { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 };
+
+      html5QrCode.start(
+        { facingMode: "environment" },
+        config,
+        (decodedText) => {
+          if (!qrDetected && !scannerSection.classList.contains('hidden')) {
+            qrDetected = true;
+            if (html5QrCode && scanning) {
+              html5QrCode.stop().then(() => {
+                scanning = false;
+                showAmountPanel();
+              }).catch(() => showAmountPanel());
+            } else {
+              showAmountPanel();
+            }
+          }
+        },
+        () => {}
+      ).then(() => {
+        scanning = true;
+        const ph = document.getElementById('scannerPlaceholder');
+        if (ph) ph.style.display = 'none';
+      }).catch(err => {
+        console.error('Camera start error:', err);
+        scanning = false;
+        qrReaderDiv.innerHTML = `<div class="scanner-placeholder">
+          <i class="fas fa-exclamation-triangle"></i>
+          <span>Camera not available. Enable permissions or use a QR image.</span>
+        </div>`;
+      });
+    }
+
+    function stopScanner() {
+      if (html5QrCode && scanning) {
+        html5QrCode.stop().then(() => {
+          scanning = false; html5QrCode = null;
+        }).catch(() => { scanning = false; html5QrCode = null; });
+      } else {
+        scanning = false;
+      }
+    }
+
+    /* ================= QR PAYMENT FLOW ================= */
+    function showAmountPanel() {
+      scannerSection.classList.add('hidden');
+      loadingScreen.style.display = 'none';
+      successScreen.style.display = 'none';
+      amountPanel.style.display = 'block';
+      amountInput.value = '';
+      storeInput.value = '';
+      storeInput.focus();
+    }
+
+    function showLoadingScreen() {
+      amountPanel.style.display = 'none';
+      scannerSection.classList.add('hidden');
+      successScreen.style.display = 'none';
+      loadingScreen.style.display = 'flex';
+    }
+
+    function showSuccessScreen(amount, storeName, ref, dateStr) {
+      amountPanel.style.display = 'none';
+      scannerSection.classList.add('hidden');
+      loadingScreen.style.display = 'none';
+      successScreen.style.display = 'flex';
+
+      const formatted = formatPeso(amount);
+      displayAmount.textContent = formatted;
+      displayTotal.textContent = formatted;
+      displayStoreName.innerHTML = `<i class="fas fa-store"></i> <span>${escapeHtml(storeName)}</span>`;
+      refNumberSpan.textContent = ref;
+      displayDate.textContent = dateStr;
+    }
+
+    function handlePay() {
+      const rawAmount = amountInput.value.trim();
+      let amount = parseFloat(rawAmount);
+      if (isNaN(amount) || amount <= 0) {
+        showToast('Enter a valid amount');
+        amountInput.focus();
+        return;
+      }
+
+      const enteredStore = storeInput.value.trim();
+      const storeName = enteredStore || 'Retail Store';
+
+      if (amount > balance) {
+        showToast('Insufficient balance');
+        return;
+      }
+
+      amount = Math.round(amount * 100) / 100;
+
+      showLoadingScreen();
+
+      processingTimeout = setTimeout(() => {
+        processingTimeout = null;
+
+        balance = Math.round((balance - amount) * 100) / 100;
+
+        const ref = generateReference();
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('en-US', {
+          year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+
+        transactions.unshift({
+          store: storeName,
+          amount,
+          ref,
+          date: dateStr
+        });
+
+        showSuccessScreen(amount, storeName, ref, dateStr);
+      }, 2200);
+    }
+
+    payButton.addEventListener('click', handlePay);
+    amountInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); handlePay(); }
+    });
+    storeInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); amountInput.focus(); }
+    });
+
+    closeSuccessBtn.addEventListener('click', () => showHome());
+    backFromPay.addEventListener('click', () => showHome());
+
+    /* ================= TOP UP ================= */
+    btnTopup.addEventListener('click', () => {
+      topupAmount.value = '';
+      topupModal.classList.add('active');
+      setTimeout(() => topupAmount.focus(), 120);
+    });
+
+    topupCancel.addEventListener('click', () => {
+      topupModal.classList.remove('active');
+    });
+
+    topupModal.addEventListener('click', (e) => {
+      if (e.target === topupModal) topupModal.classList.remove('active');
+    });
+
+    topupConfirm.addEventListener('click', () => {
+      let amt = parseFloat(topupAmount.value);
+      if (isNaN(amt) || amt <= 0) {
+        showToast('Enter a valid amount');
+        return;
+      }
+      amt = Math.round(amt * 100) / 100;
+      balance = Math.round((balance + amt) * 100) / 100;
+      renderBalance();
+      topupModal.classList.remove('active');
+      showToast(`Added ${formatPeso(amt)} to balance`);
+    });
+
+    topupAmount.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); topupConfirm.click(); }
+    });
+
+    /* ================= HOME BUTTONS ================= */
+    document.getElementById('btnPayQR').addEventListener('click', showPay);
+    document.getElementById('btnTransfer').addEventListener('click', () => {
+      showToast('Transfer is a demo placeholder');
+    });
+    document.getElementById('seeAllTxn').addEventListener('click', () => {
+      showToast('Transaction history is a demo');
+    });
+
+    document.querySelectorAll('[data-dummy]').forEach(el => {
+      el.addEventListener('click', () => {
+        showToast(`${el.getAttribute('data-dummy')} is a demo placeholder`);
+      });
+    });
+
+    /* ================= INIT ================= */
+    renderBalance();
+    renderTransactions();
+
+  })();
+</script>
+</body>
+</html>
