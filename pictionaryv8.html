@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Pictionary Lite</title>
+<style>
+  :root, [data-theme="dark"] {
+    --bg: #0f0f23;
+    --bg-2: #1a1a35;
+    --card: #24244a;
+    --card-2: #2d2d5a;
+    --accent: #6c5ce7;
+    --accent-2: #8b7cf6;
+    --good: #22c55e;
+    --bad: #ef4444;
+    --text: #f5f5ff;
+    --muted: #a0a0c0;
+    --timer: #ffe66d;
+    --timer-glow: rgba(255,230,109,0.35);
+    --input-bg: #0f0f23;
+    --canvas-shadow: rgba(0,0,0,0.3);
+    --win-grad-1: #2d2d5a;
+    --win-grad-2: #6c5ce7;
+  }
+  [data-theme="light"] {
+    --bg: #f4f4fa;
+    --bg-2: #e8e8f5;
+    --card: #ffffff;
+    --card-2: #ececf7;
+    --accent: #6c5ce7;
+    --accent-2: #8b7cf6;
+    --good: #16a34a;
+    --bad: #dc2626;
+    --text: #1a1a2e;
+    --muted: #6b6b8a;
+    --timer: #d97706;
+    --timer-glow: rgba(217,119,6,0.25);
+    --input-bg: #ffffff;
+    --canvas-shadow: rgba(0,0,0,0.12);
+    --win-grad-1: #d8d8ee;
+    --win-grad-2: #8b7cf6;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    display: flex; align-items: stretch; justify-content: center;
+    touch-action: none;
+    overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+  .app {
+    width: 100%; max-width: 520px; height: 100%;
+    display: flex; flex-direction: column;
+    position: relative;
+    background: linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+    transition: background 0.25s ease;
+  }
+  .screen {
+    display: none;
+    width: 100%; height: 100%;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    flex-direction: column;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .screen.active { display: flex; }
+
+  .app-header {
+    display: flex; align-items: center; justify-content: center;
+    padding: 8px 0 16px;
+    position: relative;
+  }
+  .app-header h1 {
+    font-size: 1.4rem; font-weight: 800; margin: 0;
+    letter-spacing: -0.02em;
+  }
+
+  .theme-toggle {
+    position: absolute;
+    right: 0; top: 4px;
+    width: 44px; height: 44px;
+    min-height: 44px;
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--text);
+    border: none;
+    font-size: 1.2rem;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0; margin: 0;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s;
+  }
+  .theme-toggle:active { transform: scale(0.92); }
+
+  .subtle { color: var(--muted); font-size: 0.85rem; text-align: center; }
+
+  button {
+    font-size: 1rem; font-weight: 700;
+    padding: 14px 20px;
+    border-radius: 14px; border: none;
+    background: var(--accent); color: #fff;
+    cursor: pointer; margin: 0;
+    min-height: 52px;
+    touch-action: manipulation;
+    transition: transform 0.1s, opacity 0.15s, background 0.2s;
+    font-family: inherit;
+  }
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+  button.good { background: var(--good); }
+  button.bad { background: var(--bad); }
+  button.secondary { background: var(--card-2); color: var(--text); }
+  button.block { width: 100%; display: block; }
+  button.large { min-height: 60px; font-size: 1.1rem; }
+
+  input[type=text], select {
+    font-size: 1rem; font-family: inherit;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 2px solid var(--card-2);
+    background: var(--input-bg); color: var(--text);
+    min-height: 52px;
+    width: 100%;
+    outline: none;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+  input[type=text]:focus, select:focus { border-color: var(--accent-2); }
+
+  .player-list { list-style: none; padding: 0; margin: 0; }
+  .player-list li {
+    background: var(--card);
+    padding: 14px 16px;
+    border-radius: 12px;
+    margin: 6px 0;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 1rem; font-weight: 500;
+    transition: background 0.2s;
+  }
+
+  .setup-section { margin-top: 8px; }
+  .setup-row { display: flex; gap: 10px; margin-bottom: 10px; }
+  .setup-row label {
+    flex: 1;
+    display: flex; flex-direction: column; gap: 6px;
+    font-size: 0.8rem; font-weight: 600;
+    color: var(--muted);
+  }
+  .add-row { display: flex; gap: 8px; }
+  .add-row input { flex: 1; }
+  .add-row button { flex-shrink: 0; padding: 14px 20px; }
+
+  .choice {
+    display: block; width: 100%;
+    padding: 24px;
+    font-size: 1.2rem; font-weight: 700;
+    margin: 8px 0;
+    border-radius: 16px;
+    background: var(--card-2);
+    color: var(--text);
+    min-height: 70px;
+    text-align: center;
+    transition: background 0.2s;
+  }
+  .choice:active { background: var(--accent); color: #fff; }
+
+  .pass-wrap {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .pass-label {
+    font-size: 0.85rem; font-weight: 600;
+    color: var(--muted); letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .big-name {
+    font-size: 2.6rem; font-weight: 900;
+    background: linear-gradient(135deg, var(--accent-2), var(--timer));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 8px 0 24px;
+    line-height: 1.1;
+    word-break: break-word;
+  }
+  .hint { color: var(--muted); font-size: 0.9rem; max-width: 300px; margin: 0 auto 20px; }
+
+  .draw-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 0 10px;
+    width: 100%;
+  }
+  .drawer-chip {
+    background: var(--card);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 0.9rem; font-weight: 700;
+    transition: background 0.2s;
+  }
+  .timer-big {
+    font-size: 2rem; font-weight: 900;
+    color: var(--timer);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    text-shadow: 0 0 20px var(--timer-glow);
+    transition: color 0.2s;
+  }
+  .timer-big.warn { color: var(--bad); text-shadow: 0 0 20px rgba(239,68,68,0.5); }
+
+  #canvas {
+    background: #fff;
+    border-radius: 16px;
+    touch-action: none;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    box-shadow: 0 4px 20px var(--canvas-shadow);
+    transition: box-shadow 0.2s;
+  }
+
+  /* Color palette */
+  .palette {
+    display: flex; gap: 8px;
+    margin-top: 10px;
+    padding: 10px;
+    background: var(--card);
+    border-radius: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .palette::-webkit-scrollbar { display: none; }
+  .swatch {
+    flex-shrink: 0;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    padding: 0; margin: 0;
+    min-height: 0;
+    transition: transform 0.1s, border-color 0.15s;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.15) inset;
+  }
+  .swatch:active { transform: scale(0.9); }
+  .swatch.selected {
+    border-color: var(--text);
+    transform: scale(1.1);
+  }
+  .swatch.eraser {
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+
+  .toolbar { display: flex; gap: 8px; margin-top: 10px; width: 100%; }
+  .toolbar button { flex: 1; padding: 14px 8px; font-size: 0.9rem; }
+
+  .result-wrap {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    gap: 12px;
+    padding: 0 8px;
+  }
+  .result-icon { font-size: 4rem; line-height: 1; }
+  .result-title { font-size: 1.8rem; font-weight: 900; margin: 0; }
+  /* BIG guessed word */
+  .result-word-big {
+    font-size: 2.4rem;
+    font-weight: 900;
+    line-height: 1.15;
+    color: var(--timer);
+    word-break: break-word;
+    margin: 4px 0;
+    letter-spacing: -0.01em;
+  }
+  .result-sub {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-top: 4px;
+  }
+
+  .spacer { flex: 1; }
+  .center-content {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+
+  .score-list { list-style: none; padding: 0; margin: 0; width: 100%; }
+  .score-list li {
+    background: var(--card);
+    padding: 16px;
+    border-radius: 14px;
+    margin: 8px 0;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 1.05rem; font-weight: 600;
+    transition: background 0.2s;
+  }
+  .score-list li:first-child {
+    background: linear-gradient(135deg, var(--win-grad-1), var(--win-grad-2));
+    color: #fff;
+  }
+  .score-list li:first-child .pts { color: var(--timer); }
+  .score-list li .pts { font-weight: 800; color: var(--timer); font-size: 1.2rem; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SETUP -->
+  <div class="screen active" id="setup">
+    <div class="app-header">
+      <h1>🎨 Pictionary Lite</h1>
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button>
+    </div>
+    <div class="subtle" style="margin-bottom:14px">
+      Add 2–10 players. Each turn, pass the device to the drawer.
+    </div>
+
+    <div class="add-row">
+      <input type="text" id="playerName" placeholder="Player name" maxlength="14">
+      <button onclick="addPlayer()">Add</button>
+    </div>
+
+    <ul class="player-list" id="playerList" style="margin-top:10px"></ul>
+
+    <div class="setup-section">
+      <div class="setup-row">
+        <label>Rounds
+          <select id="rounds">
+            <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option>
+          </select>
+        </label>
+        <label>Minutes
+          <select id="minutes">
+            <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+          </select>
+        </label>
+      </div>
+      <div class="setup-row">
+        <label>Difficulty
+          <select id="difficulty">
+            <option value="easy">Easy</option>
+            <option value="everyday" selected>Everyday</option>
+            <option value="tricky">Tricky</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <button id="startBtn" onclick="startGame()" class="block large" disabled style="margin-top:12px">
+      Start Game
+    </button>
+  </div>
+
+  <!-- PASS TO DRAWER -->
+  <div class="screen" id="passScreen">
+    <div class="pass-wrap">
+      <div class="pass-label">Pass the device to</div>
+      <div class="big-name" id="passName">—</div>
+      <div class="hint">Everyone else, look away! Tap when the drawer is ready.</div>
+      <button class="large" onclick="showWords()">I'm ready</button>
+    </div>
+  </div>
+
+  <!-- WORD CHOICE -->
+  <div class="screen" id="wordScreen">
+    <div class="app-header"><h1>Pick a word</h1></div>
+    <div class="subtle" style="margin-bottom:8px">Choose wisely — it's your turn to draw!</div>
+    <div id="wordChoices"></div>
+  </div>
+
+  <!-- DRAW -->
+  <div class="screen" id="drawScreen">
+    <div class="draw-topbar">
+      <div class="drawer-chip" id="drawerLabel">—</div>
+      <div class="timer-big" id="timerLabel">0:00</div>
+    </div>
+    <canvas id="canvas"></canvas>
+    <div class="palette" id="palette"></div>
+    <div class="toolbar">
+      <button class="good" onclick="requestCorrect()">✅ Guessed</button>
+      <button class="bad" onclick="endTurn(false)">⏭ Skip</button>
+      <button class="secondary" onclick="clearCanvas()">🧹 Clear</button>
+    </div>
+  </div>
+
+  <!-- WHO GUESSED IT? -->
+  <div class="screen" id="whoScreen">
+    <div class="app-header"><h1>Who guessed it?</h1></div>
+    <div class="subtle" style="margin-bottom:10px">Tap the guesser to award the point.</div>
+    <div id="whoChoices" style="width:100%"></div>
+    <button class="secondary block" onclick="endTurn(false)" style="margin-top:12px">
+      Nobody / Skip
+    </button>
+  </div>
+
+  <!-- TURN RESULT -->
+  <div class="screen" id="resultScreen">
+    <div class="result-wrap">
+      <div class="result-icon" id="resultIcon">✅</div>
+      <h1 class="result-title" id="resultTitle">—</h1>
+      <div class="result-sub" id="resultSub"></div>
+      <div class="result-word-big" id="resultWord"></div>
+      <button class="large" onclick="nextTurn()" style="margin-top:20px">Next</button>
+    </div>
+  </div>
+
+  <!-- SCOREBOARD -->
+  <div class="screen" id="scoreScreen">
+    <div class="app-header"><h1>Scoreboard</h1></div>
+    <ul class="score-list" id="scoreList"></ul>
+    <button class="large block" onclick="nextRound()" id="nextRoundBtn" style="margin-top:12px">
+      Next Round
+    </button>
+  </div>
+
+  <!-- GAME OVER -->
+  <div class="screen" id="gameOver">
+    <div class="center-content" style="width:100%">
+      <div style="font-size:4rem; margin-bottom:8px">🏆</div>
+      <h1 style="font-size:1.4rem; margin:0 0 8px; color:var(--muted)">Winner</h1>
+      <div class="big-name" id="winnerName" style="margin-bottom:24px">—</div>
+      <button class="large" onclick="location.reload()">Play again</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ---------- Theme ----------
+const THEME_KEY = 'pictionary_theme_v1';
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.textContent = theme === 'dark' ? '🌙' : '☀️';
+}
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  const next = current === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem(THEME_KEY, next); } catch {}
+}
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch {}
+  if (!saved) {
+    saved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)
+      ? 'light' : 'dark';
+  }
+  applyTheme(saved);
+}
+initTheme();
+
+// ---------- Word banks (200 per difficulty) ----------
+const WORDS = {
+  easy: [
+    "apple","ball","cat","dog","sun","moon","star","tree","house","car",
+    "book","chair","table","door","window","bed","cup","plate","spoon","fork",
+    "shoe","hat","shirt","pants","sock","eye","ear","nose","mouth","hand",
+    "foot","arm","leg","hair","face","fish","bird","cow","pig","horse",
+    "sheep","duck","chicken","egg","milk","bread","cheese","butter","banana","orange",
+    "grapes","watermelon","strawberry","carrot","potato","tomato","corn","flower","grass","leaf",
+    "rain","snow","cloud","wind","fire","water","rock","mountain","river","lake",
+    "beach","boat","train","bus","bike","plane","truck","road","bridge","school",
+    "garden","park","shop","bank","hospital","church","kitchen","bathroom","stairs","roof",
+    "wall","floor","key","clock","phone","radio","tv","lamp","mirror","brush",
+    "pencil","pen","paper","box","bag","bottle","bowl","pan","pot","knife",
+    "hammer","nail","saw","rope","stick","stone","sand","mud","ice","snowman",
+    "snowball","kite","balloon","gift","cake","candle","cookie","candy","ice cream","pizza",
+    "hot dog","burger","fries","soup","salad","juice","tea","coffee","honey","jam",
+    "bee","ant","butterfly","spider","snake","frog","turtle","rabbit","mouse","lion",
+    "tiger","bear","monkey","giraffe","zebra","kangaroo","panda","owl","eagle","shark",
+    "whale","crab","octopus","dolphin","seal","penguin","fox","wolf","deer","goat",
+    "sheepdog","puppy","kitten","chick","rooster","turkey","donkey","camel","hippo","rhino",
+    "crown","ring","necklace","watch","glasses","umbrella","backpack","wallet","broom","bucket",
+    "shovel","rake","ladder","fence","gate","mailbox","streetlight","bench","swing","slide",
+    "sandbox","pond","pond duck","farm","barn","tractor","windmill","well","pond fish","nest",
+    "egg shell","tree branch","pine cone","acorn","mushroom","cactus","rose","tulip","daisy","sunflower",
+    "moon beam","cloudy sky","rainbow","thunder","lightning","puddle","pond lily","snowflake","snow angel","ice cube",
+    "sunflower seed","corn cob","pumpkin","apple pie","cherry","peach","pear","lemon","lime","coconut"
+  ],
+  everyday: [
+    "elephant","pizza","umbrella","rainbow","snowman","guitar","airplane","sandwich",
+    "lighthouse","spider web","firefighter","toothbrush","hot air balloon","rollercoaster",
+    "ice cream","kangaroo","laptop","volcano","birthday cake","traffic light","library",
+    "submarine","parachute","magnet","microscope","campfire","scarecrow","treasure map",
+    "bicycle","stethoscope","telescope","waterfall","cactus","dragon","pumpkin","kite",
+    "clock tower","cowboy","detective","dolphin","escalator","fishing rod","globe","hammock",
+    "jellyfish","ladder","nurse","octopus","pencil","question mark","rocket","sailboat",
+    "tornado","vacuum","wizard","yoyo","zipper","anchor","barbecue","castle",
+    "dinosaur","elevator","feather","helicopter","island","jacket","keyboard",
+    "lizard","mermaid","necklace","ostrich","penguin","quilt","robot","squirrel",
+    "trampoline","unicorn","vase","windmill","xylophone","yacht","zebra","apple tree",
+    "coffee mug","sunglasses","backpack","scissors","hammer","wrench","mailbox","doorbell",
+    "skateboard","surfboard","basketball","soccer ball","tennis racket","bowling pin","dumbbell","trophy",
+    "fire hydrant","parking meter","traffic cone","street sign","bus stop","crosswalk","toll booth","gas pump",
+    "washing machine","microwave","toaster","blender","refrigerator","oven","sink","shower",
+    "lawn mower","wheelbarrow","garden hose","birdhouse","doghouse","fence","gate",
+    "paintbrush","crayon","marker","eraser","notebook","stapler","paper clip",
+    "rubber band","glue stick","ruler","compass","calculator","alarm clock","flashlight","battery",
+    "bandage","pill","thermometer","syringe","x-ray","ambulance","fire truck",
+    "police car","taxi","delivery van","garbage truck","cement mixer","bulldozer","crane","forklift",
+    "piano","violin","trumpet","drum set","microphone","headphones","speaker","remote control",
+    "video game","controller","chess board","dice","playing cards","puzzle piece","board game","toy train",
+    "teddy bear","dollhouse","action figure","coloring book","sticker","glitter","paint palette","easel",
+    "seesaw","merry-go-round","jungle gym","bouncy castle","pogo stick","hula hoop","jump rope","frisbee",
+    "tennis shoe","football","baseball bat","golf club","bowling ball","hockey stick","boxing glove","karate belt",
+    "camera","photo album","scrapbook","newspaper","magazine","envelope","stamp","package",
+    "shopping cart","cash register","price tag","receipt","credit card","vending machine","water fountain","trash can"
+  ],
+  tricky: [
+    "birthday party","water balloon","lemonade stand","snowball fight","pillow fight","hot dog stand",
+    "ice cream truck","grocery shopping","barbecue grill","picnic basket","camping tent","bonfire night",
+    "fireworks","carnival ride","ferris wheel","circus clown","magic trick","puppet show",
+    "talent show","tug of war","sack race","egg and spoon race","treasure hunt","hide and seek",
+    "tag game","pillow fort","treehouse","clubhouse","playground slide","swingset",
+    "merry-go-round","zip line","jump rope","hopscotch","marbles","kite flying",
+    "bubble wand","water slide","pool party","beach ball","sand castle","surfing lesson",
+    "fishing trip","walking the dog","dog park","cat nap","hamster wheel","goldfish bowl",
+    "bird feeder","squirrel chase","duck pond","petting zoo","pony ride","farm tractor",
+    "hay bale","barn dance","square dance","birthday cake","candle blowing","gift wrapping",
+    "piñata","party hat","confetti","balloon animal","face painting","costume party",
+    "trick or treat","jack-o-lantern","gingerbread house","snow angel","snow fort","sledding hill",
+    "ice skating","roller skating","skate park","bike ride","family road trip","airport security",
+    "train station","subway ride","bus stop","taxi ride","ferry boat","cruise ship",
+    "beach vacation","mountain hike","hot springs","waterfall swim","stargazing","meteor shower",
+    "full moon","sunrise","sunset","rain puddle","splash fight","muddy boots",
+    "leaf pile","rake leaves","snow shoveling","garden planting","watering flowers","picking apples",
+    "pumpkin patch","corn maze","hayride","apple cider","lemonade glass","popcorn bowl",
+    "movie night","board game night","karaoke night","dance party","limbo contest","musical chairs",
+    "charades","pictionary","jigsaw puzzle","card game","domino chain","building blocks",
+    "toy train","doll house","action figure","stuffed bear","rocking horse","piggy bank",
+    "alarm clock","morning routine","breakfast table","packed lunch","school bus","homework desk",
+    "science project","art class","music lesson","spelling bee","show and tell","field day",
+    "sleepover","camping trip","cabin in woods","flashlight tag","scary story","blanket fort",
+    "pillow mountain","snack time","cookie baking","pancake stack","waffle iron","fruit salad",
+    "pizza night","taco night","sushi roll","burger joint","milkshake","root beer float",
+    "cotton candy","caramel apple","popcorn machine","ice cream cone","popsicle","snow cone",
+    "lemonade pitcher","hot cocoa","marshmallow roast","smores","fishing net","crab walk",
+    "seagull","tide pool","sand dollar","seashell","lighthouse keeper","boat race",
+    "kayak","canoe","paddle boat","life jacket","swim goggles","snorkel mask",
+    "beach umbrella","lawn chair","hammock nap","garden gnome","sprinkler","kiddie pool",
+    "wheelbarrow ride","tricycle","scooter","pogo stick","hula hoop","frisbee",
+    "boomerang","slingshot","water gun","nerf battle","laser tag","obstacle course",
+    "scavenger hunt","relay race","three-legged race","wheelbarrow race","pie eating contest","watermelon eating contest",
+    "bobbing for apples","cake walk","bake sale","lemonade stand","garage sale","car wash",
+    "dog wash","lawn mowing","leaf blowing","tree planting","bird watching","cloud watching",
+    "star gazing","sunset watching","picnic lunch","beach picnic","snowball target","snowman building",
+    "sandcastle contest","kite battle","paper airplane contest","rock skipping","frog catching","bug hunting"
+  ]
+};
+
+// ---------- True randomization with cross-game memory ----------
+const RECENT_KEY = 'pictionary_recent_words_v2';
+const RECENT_LIMIT_PER_TIER = 120;
+
+function loadRecent() {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+}
+function saveRecent(obj) {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(obj));
+  } catch {}
+}
+function rememberWords(tier, words) {
+  const recent = loadRecent();
+  const list = recent[tier] || [];
+  const combined = [...words, ...list];
+  const seen = new Set();
+  const out = [];
+  for (const w of combined) {
+    if (!seen.has(w)) { seen.add(w); out.push(w); }
+  }
+  recent[tier] = out.slice(0, RECENT_LIMIT_PER_TIER);
+  saveRecent(recent);
+}
+function getRecentForTier(tier) {
+  const recent = loadRecent();
+  return new Set(recent[tier] || []);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ---------- Scoring ----------
+const POINTS_PER_CORRECT = 5;
+
+// ---------- State ----------
+let state = {
+  players: [],
+  roundsTotal: 3,
+  minutesPerTurn: 2,
+  difficulty: 'everyday',
+  round: 1,
+  turnIndex: 0,
+  currentWord: null,
+  timerId: null,
+  timeLeft: 0,
+  usedWords: new Set()
+};
+
+// ---------- Setup ----------
+function addPlayer() {
+  const input = document.getElementById('playerName');
+  const name = input.value.trim();
+  if (!name) return;
+  if (state.players.length >= 10) return alert('Max 10 players');
+  if (state.players.some(p => p.name.toLowerCase() === name.toLowerCase()))
+    return alert('Name already used');
+  state.players.push({ name, score: 0 });
+  input.value = '';
+  renderPlayerList();
+}
+
+function renderPlayerList() {
+  const ul = document.getElementById('playerList');
+  ul.innerHTML = state.players.map(p => `<li>${p.name}</li>`).join('');
+  document.getElementById('startBtn').disabled = state.players.length < 2;
+}
+
+function startGame() {
+  state.roundsTotal = +document.getElementById('rounds').value;
+  state.minutesPerTurn = +document.getElementById('minutes').value;
+  state.difficulty = document.getElementById('difficulty').value;
+  state.round = 1;
+  state.turnIndex = 0;
+  state.usedWords = new Set();
+  document.getElementById('passName').textContent = state.players[0].name;
+  show('passScreen');
+}
+
+// ---------- Navigation ----------
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ---------- Word choice ----------
+function showWords() {
+  const tier = state.difficulty;
+  const bank = WORDS[tier];
+
+  let pool = bank.filter(w => !state.usedWords.has(w));
+
+  const recent = getRecentForTier(tier);
+  const fresh = pool.filter(w => !recent.has(w));
+
+  let workingPool = fresh.length >= 3 ? fresh : pool;
+  let choices = shuffle(workingPool).slice(0, 3);
+
+  if (choices.length < 3) {
+    state.usedWords = new Set();
+    const retryPool = bank.filter(w => !recent.has(w));
+    choices = shuffle(retryPool.length >= 3 ? retryPool : bank).slice(0, 3);
+  }
+
+  rememberWords(tier, choices);
+
+  const div = document.getElementById('wordChoices');
+  div.innerHTML = choices.map(w =>
+    `<button class="choice" onclick="pickWord('${w.replace(/'/g,"\\'")}')">${w}</button>`
+  ).join('');
+  show('wordScreen');
+}
+
+function pickWord(word) {
+  state.usedWords.add(word);
+  state.currentWord = word;
+  startDrawTurn();
+}
+
+// ---------- Drawing turn ----------
+function startDrawTurn() {
+  show('drawScreen');
+  const drawer = state.players[state.turnIndex];
+  document.getElementById('drawerLabel').textContent = '✏️ ' + drawer.name;
+  resetCanvas();
+  // reset to default color every turn
+  setColor(DEFAULT_COLOR);
+  state.timeLeft = state.minutesPerTurn * 60;
+  updateTimer();
+  clearInterval(state.timerId);
+  state.timerId = setInterval(() => {
+    state.timeLeft--;
+    updateTimer();
+    if (state.timeLeft <= 0) endTurn(false);
+  }, 1000);
+}
+
+function updateTimer() {
+  const m = Math.floor(state.timeLeft / 60);
+  const s = state.timeLeft % 60;
+  const el = document.getElementById('timerLabel');
+  el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  if (state.timeLeft <= 10) el.classList.add('warn');
+  else el.classList.remove('warn');
+}
+
+// ---------- Guesser picker ----------
+function requestCorrect() {
+  clearInterval(state.timerId);
+  state.timerId = null;
+  const drawerIdx = state.turnIndex;
+  const div = document.getElementById('whoChoices');
+  div.innerHTML = state.players.map((p, i) => {
+    if (i === drawerIdx) return '';
+    return `<button class="choice" onclick="awardPoint(${i})">${p.name}</button>`;
+  }).join('');
+  show('whoScreen');
+}
+
+function awardPoint(idx) {
+  state.players[idx].score += POINTS_PER_CORRECT;
+  const icon = document.getElementById('resultIcon');
+  const title = document.getElementById('resultTitle');
+  const sub = document.getElementById('resultSub');
+  const word = document.getElementById('resultWord');
+  icon.textContent = '🎉';
+  title.textContent = 'Correct!';
+  title.style.color = 'var(--good)';
+  sub.textContent = `${state.players[idx].name} guessed it (+${POINTS_PER_CORRECT})`;
+  word.textContent = `"${state.currentWord}"`;
+  show('resultScreen');
+}
+
+function endTurn(correct) {
+  clearInterval(state.timerId);
+  state.timerId = null;
+  const icon = document.getElementById('resultIcon');
+  const title = document.getElementById('resultTitle');
+  const sub = document.getElementById('resultSub');
+  const word = document.getElementById('resultWord');
+  if (correct) {
+    icon.textContent = '🎉';
+    title.textContent = 'Correct!';
+    title.style.color = 'var(--good)';
+  } else {
+    icon.textContent = '⏭';
+    title.textContent = 'Skipped';
+    title.style.color = 'var(--muted)';
+  }
+  sub.textContent = '';
+  word.textContent = `"${state.currentWord}"`;
+  show('resultScreen');
+}
+
+// ---------- Turn progression ----------
+function nextTurn() {
+  state.turnIndex++;
+  if (state.turnIndex >= state.players.length) {
+    show('scoreScreen');
+    renderScores();
+    return;
+  }
+  document.getElementById('passName').textContent =
+    state.players[state.turnIndex].name;
+  show('passScreen');
+}
+
+function renderScores() {
+  const ul = document.getElementById('scoreList');
+  const sorted = [...state.players].sort((a,b) => b.score - a.score);
+  ul.innerHTML = sorted.map((p, i) =>
+    `<li><span>${i === 0 ? '👑 ' : ''}${p.name}</span><span class="pts">${p.score}</span></li>`
+  ).join('');
+  const btn = document.getElementById('nextRoundBtn');
+  btn.textContent = state.round >= state.roundsTotal
+    ? 'See Winner' : `Next Round (${state.round + 1}/${state.roundsTotal})`;
+}
+
+function nextRound() {
+  if (state.round >= state.roundsTotal) {
+    const winner = [...state.players].sort((a,b) => b.score - a.score)[0];
+    document.getElementById('winnerName').textContent =
+      `${winner.name} — ${winner.score} pts`;
+    show('gameOver');
+    return;
+  }
+  state.round++;
+  state.turnIndex = 0;
+  document.getElementById('passName').textContent = state.players[0].name;
+  show('passScreen');
+}
+
+// ---------- Canvas + palette ----------
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let drawing = false;
+let lastX = 0, lastY = 0;
+
+const PALETTE_COLORS = [
+  '#111111', // black
+  '#ef4444', // red
+  '#f97316', // orange
+  '#eab308', // yellow
+  '#22c55e', // green
+  '#06b6d4', // cyan
+  '#3b82f6', // blue
+  '#8b5cf6', // purple
+  '#ec4899', // pink
+  '#78350f', // brown
+  '#6b7280', // gray
+];
+const DEFAULT_COLOR = PALETTE_COLORS[0];
+
+let currentColor = DEFAULT_COLOR;
+let isEraser = false;
+
+function buildPalette() {
+  const wrap = document.getElementById('palette');
+  wrap.innerHTML = '';
+  PALETTE_COLORS.forEach(color => {
+    const btn = document.createElement('button');
+    btn.className = 'swatch';
+    btn.style.background = color;
+    btn.dataset.color = color;
+    btn.setAttribute('aria-label', 'Color ' + color);
+    btn.addEventListener('click', () => setColor(color));
+    wrap.appendChild(btn);
+  });
+  // eraser swatch
+  const er = document.createElement('button');
+  er.className = 'swatch eraser';
+  er.textContent = '🧽';
+  er.setAttribute('aria-label', 'Eraser');
+  er.addEventListener('click', () => setEraser(true));
+  wrap.appendChild(er);
+}
+
+function setColor(color) {
+  isEraser = false;
+  currentColor = color;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  document.querySelectorAll('.swatch').forEach(el => {
+    el.classList.toggle('selected',
+      el.dataset.color === color && !el.classList.contains('eraser'));
+  });
+}
+
+function setEraser(on) {
+  isEraser = on;
+  if (on) {
+    ctx.strokeStyle = '#ffffff';
+    ctx.fillStyle = '#ffffff';
+    ctx.lineWidth = 16; // thicker eraser
+  } else {
+    ctx.lineWidth = 4;
+  }
+  document.querySelectorAll('.swatch').forEach(el => {
+    el.classList.toggle('selected', el.classList.contains('eraser') && on);
+  });
+}
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(rect.width * dpr);
+  canvas.height = Math.floor(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = isEraser ? 16 : 4;
+  ctx.strokeStyle = isEraser ? '#ffffff' : currentColor;
+}
+
+function resetCanvas() {
+  resizeCanvas();
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = isEraser ? '#fff' : currentColor;
+  ctx.strokeStyle = isEraser ? '#fff' : currentColor;
+  ctx.lineWidth = isEraser ? 16 : 4;
+}
+
+function clearCanvas() { resetCanvas(); }
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  drawing = true;
+  const p = getPos(e);
+  lastX = p.x; lastY = p.y;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  const p = getPos(e);
+  ctx.beginPath();
+  ctx.moveTo(lastX, lastY);
+  ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+  lastX = p.x; lastY = p.y;
+});
+canvas.addEventListener('pointerup', () => { drawing = false; });
+canvas.addEventListener('pointercancel', () => { drawing = false; });
+
+window.addEventListener('resize', () => {
+  if (document.getElementById('drawScreen').classList.contains('active'))
+    resetCanvas();
+});
+
+document.getElementById('playerName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addPlayer();
+});
+
+// Build palette once on load
+buildPalette();
+setColor(DEFAULT_COLOR);
+</script>
+</body>
+</html>
